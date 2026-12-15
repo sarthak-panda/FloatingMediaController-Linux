@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Everything below the UI: code shared with the Windows app (Upstream/, copied by
-       scripts/sync-upstream.py) and, from Phase 2, the Linux media and audio services. -->
+       scripts/sync-upstream.py) and the Linux services: MPRIS, PulseAudio/PipeWire, matching, icons, XDG paths. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>FloatingMediaController</RootNamespace>
@@ -15,6 +15,13 @@
     <WarningsNotAsErrors>IL2026;IL3050</WarningsNotAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The version Avalonia 12.2 is built against: one copy in the app, no binary mismatch. -->
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The app uses the shared internal helpers (AppIdentity, AudioSourceCatalog…), as the Windows app does. -->
+    <InternalsVisibleTo Include="FloatingMediaController.Linux" />
+    <InternalsVisibleTo Include="FloatingMediaController.Linux.IntegrationTests" />
     <InternalsVisibleTo Include="FloatingMediaController.Linux.Tests" />
   </ItemGroup>
 </Project>

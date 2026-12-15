@@ -82,16 +82,21 @@ FloatingMediaController-Linux/
     scripts/                         headless test harness (X11, Sway, Mutter, KWin, tray, footprint)
   shared/upstream.json, shared/patches/   the pinned upstream commit, what is vendored, Linux patches
   scripts/sync-upstream.py           re-create / --check / --update the vendored files
-  src/FloatingMediaController.Linux.Core/   platform-neutral library (Phase 1)
+  src/FloatingMediaController.Linux.Core/   everything below the UI (Phases 1–2)
     Upstream/                        vendored from the main repository: never edited by hand
     Infrastructure/Log.cs            the upstream Log API, writing to $XDG_STATE_HOME
-  src/FloatingMediaController.Linux/ (Phase 2+)   the app, referencing Core
-    Services/MprisMediaSource.cs, PulseAudioMixer.cs, Interop/LibPulse.cs
+    Services/                        MprisMediaSource, PulseAudioMixer, StreamMatcher, Artwork
+    Platform/                        XdgPaths, ProcFs, LinuxNames, DesktopEntries, IconTheme, SingleInstance
+    Interop/                         LibPulse (libpulse.so.0), LibC (statx)
+  src/FloatingMediaController.Linux/ (Phase 3+)   the Avalonia app, referencing Core
     Platform/DesktopEnvironment.cs, WindowPlacement.cs (EWMH + compositor IPC),
-             GlobalShortcuts.cs, Tray.cs, XdgAutostart.cs, SingleInstance.cs, IconTheme.cs, X11.cs
+             GlobalShortcuts.cs, Tray.cs, XdgAutostart.cs, X11.cs
     ViewModels/                      ported from the main repository, WPF types replaced
     Views/  MainWindow.axaml, SettingsWindow.axaml, Themes/Styles.axaml
-  tests/FloatingMediaController.Linux.Tests/   Upstream/ (vendored tests) + Linux tests
+  tests/FloatingMediaController.Linux.Tests/   Upstream/ (vendored tests) + Linux/ (unit tests)
+  tests/FloatingMediaController.Linux.IntegrationTests/   the services against a real bus and sound server
+  tests/FakeMprisPlayer/             a scripted MPRIS player for those tests
+  tests/integration/session.sh       private D-Bus session + PipeWire or PulseAudio + two null sinks
   tests/BridgeHost/                  the shared bridge in a console app, for the extension test
   tests/extension-compat/            the real extension in headless Chromium against the Linux bridge
   packaging/linux/                   .desktop, metainfo, icons, nfpm.yaml, AppImage, AUR, Flatpak, compositor rules
@@ -128,7 +133,7 @@ FloatingMediaController-Linux/
 ### 4.2 Audio (`PulseAudioMixer`)
 
 - P/Invoke `libpulse.so.0` with `pa_threaded_mainloop` on its own thread, replacing `MtaWorker`. `pa_context_subscribe(SINK | SINK_INPUT | SERVER)` makes it event-driven, matching today's "almost no polling" design.
-- Sink inputs = per-app streams. Use `application.process.id`, `application.process.binary`, `application.name`, `application.icon_name`, `media.role`, `pipewire.access.portal.app_id` (Flatpak).
+- Sink inputs = per-app streams. Use `application.process.id`, `application.process.binary`, `application.name`, `application.icon_name`, `media.role`, `pipewire.access.portal.app_id` (Flatpak). *(Phase 2: `pipewire.sec.pid` is not exposed by pipewire-pulse 1.0, so a claimed PID is trusted only when that process runs the same program; streams made by modules are recognized by having no client. See [phase2-notes.md](phase2-notes.md#found-on-the-way).)*
 - Several streams per app (Chrome, Electron, games) are grouped by process tree into one row, as Windows groups sessions by process. Setting the volume applies to every stream in the group.
 - Volume: `pa_cvolume` per channel, set proportionally to keep the balance (the same idea as the existing `ChannelSessionVolume`). Map the slider to percent of `PA_VOLUME_NORM` (the scale `pavucontrol` shows), so the numbers match what users see elsewhere. Verified in Phase 0: 80 %/40 % → 50 % gave 50 %/25 %.
 - Master: default sink volume and mute → `SystemOutput`. "Linux muted" banner, same as the "Windows muted" banner.
@@ -205,7 +210,7 @@ Unit-test this with fixture data captured from real systems, like the existing O
 |---|---|---|---|---|
 | 0 | **Risk spike** ✅ *done* | Avalonia window on X11, GNOME, KDE and Sway; MPRIS + libpulse probe; tray; footprint. See [phase0-findings.md](phase0-findings.md) | — | ✅ |
 | 1 | **Repository and shared code** ✅ *done* | Vendor the platform-neutral files from the main repository (`shared/upstream.json`, sync script, drift check). Port the bridge stress tests and unit tests that cover the vendored code, so they run on Linux. Extension compatibility test. See [phase1-notes.md](phase1-notes.md) | — | ✅ |
-| 2 | **Linux services** | Turn the AudioProbe into `MprisMediaSource` (with PID deduplication) and `PulseAudioMixer` (event-driven); matching; icon theme; XDG paths; single instance + `--toggle` | Headless CI: fake MPRIS player + `paplay` on a null sink are listed, controlled and have their volume set | 3 wks |
+| 2 | **Linux services** ✅ *done* | `MprisMediaSource` (one player per connection) and `PulseAudioMixer` (event-driven, reconnecting); matching; `.desktop` and icon-theme lookup; XDG paths; single instance + `--toggle`. Integration tests on PipeWire and PulseAudio. See [phase2-notes.md](phase2-notes.md) | — | ✅ |
 | 3 | **Avalonia UI** | Port the ViewModels; styles + the 7 themes, main window, pill, settings; subset icon font; capability-driven options | Side by side with the Windows screenshots | 2–3 wks |
 | 4 | **Desktop integration** | `WindowPlacement` (EWMH + Sway/Hyprland/niri IPC), shortcut chain, tray detection, autostart, no-compositor fallback, HiDPI; the remaining checks from the findings page on real machines | Every row of §6.2 marked ✓ | 2 wks |
 | 5 | **Packaging and CI** | NativeAOT release assets (§8), docs | A `v*` tag produces AppImage, tar.gz, deb, rpm and AUR | 1–2 wks |
@@ -257,7 +262,7 @@ Browsers to test with the extension: Chrome (.deb/.rpm), Chromium, Firefox (Ubun
 ## 9. CI (`.github/workflows/ci.yml` in this repository)
 
 - **Build and unit tests** on `ubuntu-latest`, including the vendored bridge tests, plus the **upstream drift check** (`scripts/sync-upstream.py --check`). *(In place since Phase 1.)*
-- **Headless integration**, reusing `spikes/scripts`: `dbus-run-session` + PipeWire with null sinks, VLC (or a small fake MPRIS player) and `paplay`, then list, control, volume, mute and move checks. Window checks under Xvfb + Openbox + picom and headless Sway; Mutter headless where the runner allows it.
+- **Headless integration** *(in place since Phase 2)*: `tests/integration/session.sh` (`dbus-run-session` + PipeWire or PulseAudio with null sinks) and a scripted MPRIS player whose child plays through `pacat`; list, control, volume, mute, move and reconnect checks, on both sound servers. Window checks under Xvfb + Openbox + picom and headless Sway (Mutter where the runner allows it) come with the UI.
 - **Extension compatibility** *(in place since Phase 1)*: fetch the main repository's `extension/` at the pinned commit (must pass) and at `main` (warning only, and weekly), load it in headless Chromium, play a test page, and assert that the Linux bridge lists the tab and that play, pause, volume, mute and seek work.
 - **Release**: NativeAOT `linux-x64` and `linux-arm64` → AppImage, tar.gz, deb, rpm, and an AUR push. Set `AVALONIA_TELEMETRY_OPTOUT=1` for every job.
 
@@ -291,6 +296,7 @@ Browsers to test with the extension: Chrome (.deb/.rpm), Chromium, Firefox (Ubun
 
 1. ~~Create the GitHub repository and push this folder.~~ Done.
 2. ~~Phase 1: the vendored bridge with its tests, and the extension test.~~ Done.
-3. Phase 2: turn the AudioProbe into the real services.
-4. Optional, whenever convenient: the small upstream changes listed in [phase1-notes.md](phase1-notes.md#changes-worth-proposing-upstream).
-5. In parallel, whenever hardware is available: the four "still to verify" items in the findings.
+3. ~~Phase 2: the real services.~~ Done.
+4. Phase 3: the Avalonia UI and the view models (the Linux changes are listed in [phase2-notes.md](phase2-notes.md#for-phase-3-the-view-model)).
+5. Optional, whenever convenient: the small upstream changes listed in [phase1-notes.md](phase1-notes.md#changes-worth-proposing-upstream).
+6. In parallel, whenever hardware is available: the four "still to verify" items in the findings.

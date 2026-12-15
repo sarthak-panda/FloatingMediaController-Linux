@@ -33,6 +33,36 @@ jobs:
           dotnet build spikes/AudioProbe -c Release
           dotnet build spikes/WindowSpike -c Release
 
+  integration:
+    name: Services with ${{ matrix.audio }}
+    # MPRIS + libpulse services against a real D-Bus session and sound server (tests/integration/session.sh):
+    # a scripted MPRIS player whose child process plays through a null sink.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        audio: [pipewire, pulseaudio]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install the sound server
+        run: |
+          sudo apt-get update -q
+          if [ "${{ matrix.audio }}" = pipewire ]; then
+            sudo apt-get install -y -q --no-install-recommends dbus-daemon pulseaudio-utils pipewire pipewire-pulse wireplumber
+          else
+            sudo apt-get install -y -q --no-install-recommends dbus-daemon pulseaudio-utils pulseaudio
+          fi
+      - name: Build
+        run: dotnet build tests/FloatingMediaController.Linux.IntegrationTests -c Release
+      - name: Integration tests
+        env:
+          FMC_AUDIO: ${{ matrix.audio }}
+          FMC_SHOW_LOGS: "1"
+        run: tests/integration/session.sh dotnet test tests/FloatingMediaController.Linux.IntegrationTests -c Release --no-build --logger "console;verbosity=normal"
+
   extension-compat:
     name: Extension ${{ matrix.ref }} with the Linux bridge
     runs-on: ubuntu-latest

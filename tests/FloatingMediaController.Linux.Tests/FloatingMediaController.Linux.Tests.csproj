@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -17,5 +18,11 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\FloatingMediaController.Linux.Core\FloatingMediaController.Linux.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Runs on Linux only (Unix sockets and file modes, /proc). -->
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+      <_Parameter1>linux</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 </Project>

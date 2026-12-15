@@ -2,7 +2,7 @@
 
 The Linux version of [Floating Media Controller](https://github.com/sarthak-panda/FloatingMediaController): one small always-on-top window to pause, skip and set the volume of each browser tab and app on its own.
 
-> **Status: early development (Phases 0 and 1 done).** There is nothing to download yet. The Windows app lives in the [main repository](https://github.com/sarthak-panda/FloatingMediaController).
+> **Status: early development (Phases 0–2 done).** There is nothing to download yet. The Windows app lives in the [main repository](https://github.com/sarthak-panda/FloatingMediaController).
 
 ## Browser extension
 
@@ -20,13 +20,14 @@ The extension's source, and how to load it unpacked, are in the main repository:
 - [Port plan](docs/linux-port-plan.md): architecture, the Windows→Linux mapping, desktop support matrix, packaging, phases.
 - [Phase 0 findings](docs/phase0-findings.md): what has been verified on GNOME (Mutter), KDE (KWin), Sway and X11, and what is left.
 - [Phase 1 notes](docs/phase1-notes.md): how code is shared with the main repository, and the extension compatibility test.
+- [Phase 2 notes](docs/phase2-notes.md): the Linux services (MPRIS, PulseAudio/PipeWire, matching, icons), how they are tested, and what was found.
 
 | Phase | |
 |---|---|
 | 0. Risk spike: window, audio, MPRIS, tray, footprint | ✅ done |
 | 1. Repository and code shared with the main repository | ✅ done |
-| 2. Linux services (MPRIS, PulseAudio/PipeWire) | next |
-| 3. Avalonia UI | |
+| 2. Linux services (MPRIS, PulseAudio/PipeWire) | ✅ done |
+| 3. Avalonia UI | next |
 | 4. Desktop integration (positioning, shortcuts, tray, autostart) | |
 | 5. Packaging (AppImage, deb, rpm, AUR) and CI | |
 | 6. Public beta | |
@@ -45,7 +46,14 @@ python3 scripts/sync-upstream.py --check
 tests/extension-compat/run.sh
 ```
 
-The first runs the tests, including the main repository's bridge tests on Linux. The second checks that the code shared with the main repository matches the pinned commit. The third loads the real extension in headless Chromium against the Linux bridge (needs Node 18+). Files under `Upstream/` folders come from the main repository and are never edited here: see [Phase 1 notes](docs/phase1-notes.md).
+```bash
+tests/integration/session.sh dotnet test tests/FloatingMediaController.Linux.IntegrationTests -c Release
+```
+
+1. The first runs the unit tests, including the main repository's bridge tests on Linux.
+2. The second checks that the code shared with the main repository matches the pinned commit.
+3. The third loads the real extension in headless Chromium against the Linux bridge (needs Node 18+).
+4. The fourth runs the MPRIS and audio services against a real, private D-Bus session and sound server. It needs `dbus-run-session`, `pactl`/`pacat` and PipeWire (pipewire-pulse, WirePlumber); set `FMC_AUDIO=pulseaudio` to use PulseAudio instead. It changes nothing outside its temporary session. Files under `Upstream/` folders come from the main repository and are never edited here: see [Phase 1 notes](docs/phase1-notes.md).
 
 ## Phase 0 prototypes
 

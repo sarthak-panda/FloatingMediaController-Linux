@@ -19,13 +19,7 @@ internal static class Log
     public static void Error(Exception? ex, string? context = null) =>
         Write("ERROR", context is null ? ex?.ToString() ?? "(null)" : $"{context}: {ex}");
 
-    internal static string DefaultDirectory()
-    {
-        var state = Environment.GetEnvironmentVariable("XDG_STATE_HOME");
-        if (string.IsNullOrEmpty(state) || !Path.IsPathRooted(state))
-            state = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "state");
-        return Path.Combine(state, "FloatingMediaController");
-    }
+    internal static string DefaultDirectory() => Platform.XdgPaths.State;
 
     private static void Write(string level, string message)
     {

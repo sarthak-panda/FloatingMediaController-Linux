@@ -30,6 +30,15 @@
       ]
     },
     {
+      "from": "src/FloatingMediaController/Services/AudioMixerService.cs",
+      "to": "src/FloatingMediaController.Linux.Core/Upstream/AudioModels.cs",
+      "types": [
+        "OutputDevice",
+        "OutputDevices",
+        "SystemOutput"
+      ]
+    },
+    {
       "from": "tests/FloatingMediaController.Tests/FeatureTests.cs",
       "to": "tests/FloatingMediaController.Linux.Tests/Upstream/FeatureTests.Portable.cs",
       "usings": [
