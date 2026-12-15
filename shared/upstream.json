@@ -1,0 +1,46 @@
+{
+  "repository": "https://github.com/sarthak-panda/FloatingMediaController.git",
+  "commit": "9c6c7fd693aa76288d9e7b70644fa5d7fdbd0947",
+  "files": [
+    {
+      "from": "src/FloatingMediaController/Services/BrowserBridgeServer.cs",
+      "to": "src/FloatingMediaController.Linux.Core/Upstream/BrowserBridgeServer.cs"
+    },
+    {
+      "from": "src/FloatingMediaController/Services/Identity.cs",
+      "to": "src/FloatingMediaController.Linux.Core/Upstream/Identity.cs",
+      "patch": "shared/patches/Identity.cs.patch"
+    },
+    {
+      "from": "tests/FloatingMediaController.Tests/BridgeStressTests.cs",
+      "to": "tests/FloatingMediaController.Linux.Tests/Upstream/BridgeStressTests.cs"
+    },
+    {
+      "from": "tests/FloatingMediaController.Tests/CoreLogicTests.cs",
+      "to": "tests/FloatingMediaController.Linux.Tests/Upstream/CoreLogicTests.cs"
+    }
+  ],
+  "extracts": [
+    {
+      "from": "src/FloatingMediaController/Services/MediaSessionService.cs",
+      "to": "src/FloatingMediaController.Linux.Core/Upstream/MediaSessionModels.cs",
+      "types": [
+        "MediaSessionSnapshot",
+        "MediaTimeline"
+      ]
+    },
+    {
+      "from": "tests/FloatingMediaController.Tests/FeatureTests.cs",
+      "to": "tests/FloatingMediaController.Linux.Tests/Upstream/FeatureTests.Portable.cs",
+      "usings": [
+        "FloatingMediaController.Services",
+        "Xunit"
+      ],
+      "types": [
+        "SourceCatalogTests",
+        "ArtworkUrlTests",
+        "TitleTests"
+      ]
+    }
+  ]
+}

@@ -63,8 +63,8 @@
 **Rules that keep them compatible:**
 
 1. **The main repository owns the protocol.** If Linux ever needs a new message or field, it is added there first (to the extension and the Windows widget, in a backward-compatible way), then used here.
-2. **Shared C# is vendored, not forked by hand.** Platform-neutral files are copied from a pinned upstream commit into `src/FloatingMediaController.Linux/Shared/`: `BrowserBridgeServer.cs`, the snapshot records, the site-name and matching rules, and the theme colours. `shared/UPSTREAM` records the commit and the files. `scripts/sync-upstream.sh` re-copies them, and CI fails if a vendored file differs from upstream at that commit without an entry in `shared/PATCHES.md`.
-3. **A CI compatibility test** checks out the main repository's **latest released extension** and plays a test page in headless Chrome against the Linux bridge, reusing the main repository's `tests/sites` approach. Any extension release that breaks Linux shows up here, without touching the main repository.
+2. **Shared C# is vendored, not forked by hand.** Platform-neutral files are copied from a pinned upstream commit into `src/FloatingMediaController.Linux.Core/Upstream/` (and the tests that cover them into `tests/…/Upstream/`): `BrowserBridgeServer.cs`, `Identity.cs` (site names and matching rules) and the snapshot records. `shared/upstream.json` records the commit and the files; the few Linux changes are patches in `shared/patches/`. `scripts/sync-upstream.py` re-creates them, and CI fails if a vendored file differs from what the pinned commit plus the patches give. *(Done in Phase 1: see [phase1-notes.md](phase1-notes.md).)*
+3. **A CI compatibility test** fetches the main repository's extension at the pinned commit (and, as an early warning, at `main`) and plays a test page in headless Chromium against the Linux bridge, reusing the main repository's `tests/sites` approach. Any extension change that breaks Linux shows up here, without touching the main repository. *(Done in Phase 1.)*
 4. Version policy: the Linux app states which extension versions it supports (e.g. "extension ≥ 1.6"), and logs the version from the extension's `hello` message.
 
 ### Layout
@@ -75,26 +75,32 @@ FloatingMediaController-Linux/
   docs/
     linux-port-plan.md               this plan
     phase0-findings.md               what was verified, how, and what is left
+    phase1-notes.md                  the shared code: how it is vendored, results, upstream proposals
   spikes/                            Phase 0 prototypes (kept for reference and reruns)
     AudioProbe/                      MPRIS + libpulse + matching + tray/portal detection
     WindowSpike/                     Avalonia window: transparency, topmost, position, drag, tray
     scripts/                         headless test harness (X11, Sway, Mutter, KWin, tray, footprint)
-  shared/UPSTREAM, shared/PATCHES.md
-  src/FloatingMediaController.Linux/ (Phase 2+)
-    Shared/                          vendored from the main repository (see above)
+  shared/upstream.json, shared/patches/   the pinned upstream commit, what is vendored, Linux patches
+  scripts/sync-upstream.py           re-create / --check / --update the vendored files
+  src/FloatingMediaController.Linux.Core/   platform-neutral library (Phase 1)
+    Upstream/                        vendored from the main repository: never edited by hand
+    Infrastructure/Log.cs            the upstream Log API, writing to $XDG_STATE_HOME
+  src/FloatingMediaController.Linux/ (Phase 2+)   the app, referencing Core
     Services/MprisMediaSource.cs, PulseAudioMixer.cs, Interop/LibPulse.cs
     Platform/DesktopEnvironment.cs, WindowPlacement.cs (EWMH + compositor IPC),
              GlobalShortcuts.cs, Tray.cs, XdgAutostart.cs, SingleInstance.cs, IconTheme.cs, X11.cs
     ViewModels/                      ported from the main repository, WPF types replaced
     Views/  MainWindow.axaml, SettingsWindow.axaml, Themes/Styles.axaml
-  tests/FloatingMediaController.Linux.Tests/
+  tests/FloatingMediaController.Linux.Tests/   Upstream/ (vendored tests) + Linux tests
+  tests/BridgeHost/                  the shared bridge in a console app, for the extension test
+  tests/extension-compat/            the real extension in headless Chromium against the Linux bridge
   packaging/linux/                   .desktop, metainfo, icons, nfpm.yaml, AppImage, AUR, Flatpak, compositor rules
   .github/workflows/ci.yml
 ```
 
-### Why not a shared Core project?
+### Why not a Core project shared by both repositories?
 
-A shared `Core` project would need a refactor of the Windows app first. That is exactly the disruption this repository avoids. Vendoring about 1,500 lines of platform-neutral code, with an automated drift check, costs far less. If both apps later move to one UI (Avalonia also runs on Windows), the repositories can be merged then, deliberately.
+(This repository has its own `Linux.Core` project, which holds the vendored files. That is different: the Windows app does not use it.) A `Core` project shared by both apps would need a refactor of the Windows app first. That is exactly the disruption this repository avoids. Vendoring about 1,500 lines of platform-neutral code, with an automated drift check, costs far less. If both apps later move to one UI (Avalonia also runs on Windows), the repositories can be merged then, deliberately.
 
 ### Alternatives considered
 
@@ -198,11 +204,11 @@ Unit-test this with fixture data captured from real systems, like the existing O
 | # | Phase | Contents | Done when | Est. |
 |---|---|---|---|---|
 | 0 | **Risk spike** ✅ *done* | Avalonia window on X11, GNOME, KDE and Sway; MPRIS + libpulse probe; tray; footprint. See [phase0-findings.md](phase0-findings.md) | — | ✅ |
-| 1 | **Repository and shared code** | Vendor the platform-neutral files from the main repository (`shared/UPSTREAM`, sync script, drift check). Port the bridge stress tests and unit tests that cover the vendored code, so they run on Linux | The vendored bridge passes the upstream bridge tests on Linux CI | 1 wk |
+| 1 | **Repository and shared code** ✅ *done* | Vendor the platform-neutral files from the main repository (`shared/upstream.json`, sync script, drift check). Port the bridge stress tests and unit tests that cover the vendored code, so they run on Linux. Extension compatibility test. See [phase1-notes.md](phase1-notes.md) | — | ✅ |
 | 2 | **Linux services** | Turn the AudioProbe into `MprisMediaSource` (with PID deduplication) and `PulseAudioMixer` (event-driven); matching; icon theme; XDG paths; single instance + `--toggle` | Headless CI: fake MPRIS player + `paplay` on a null sink are listed, controlled and have their volume set | 3 wks |
 | 3 | **Avalonia UI** | Port the ViewModels; styles + the 7 themes, main window, pill, settings; subset icon font; capability-driven options | Side by side with the Windows screenshots | 2–3 wks |
 | 4 | **Desktop integration** | `WindowPlacement` (EWMH + Sway/Hyprland/niri IPC), shortcut chain, tray detection, autostart, no-compositor fallback, HiDPI; the remaining checks from the findings page on real machines | Every row of §6.2 marked ✓ | 2 wks |
-| 5 | **Packaging and CI** | NativeAOT release assets (§8), extension compatibility job, docs | A `v*` tag produces AppImage, tar.gz, deb, rpm and AUR | 1–2 wks |
+| 5 | **Packaging and CI** | NativeAOT release assets (§8), docs | A `v*` tag produces AppImage, tar.gz, deb, rpm and AUR | 1–2 wks |
 | 6 | **Public beta** | "Linux (beta)" release; the main repository's README gets one line linking here (a small PR, whenever wanted) | Two weeks with no blocking issues on Ubuntu, Fedora, Arch + KDE and Arch + Hyprland | 2+ wks |
 | 7 | Optional | Flatpak/Flathub, native Wayland layer-shell mode, PipeWire backend | — | — |
 
@@ -250,9 +256,9 @@ Browsers to test with the extension: Chrome (.deb/.rpm), Chromium, Firefox (Ubun
 
 ## 9. CI (`.github/workflows/ci.yml` in this repository)
 
-- **Build and unit tests** on `ubuntu-latest`, including the vendored bridge tests, plus the **upstream drift check** (vendored files vs. `shared/UPSTREAM`).
+- **Build and unit tests** on `ubuntu-latest`, including the vendored bridge tests, plus the **upstream drift check** (`scripts/sync-upstream.py --check`). *(In place since Phase 1.)*
 - **Headless integration**, reusing `spikes/scripts`: `dbus-run-session` + PipeWire with null sinks, VLC (or a small fake MPRIS player) and `paplay`, then list, control, volume, mute and move checks. Window checks under Xvfb + Openbox + picom and headless Sway; Mutter headless where the runner allows it.
-- **Extension compatibility**: check out the main repository at its latest `v*` tag, load its `extension/` in headless Chrome, play a test page, and assert that the Linux bridge lists the tab and that play/pause/volume work.
+- **Extension compatibility** *(in place since Phase 1)*: fetch the main repository's `extension/` at the pinned commit (must pass) and at `main` (warning only, and weekly), load it in headless Chromium, play a test page, and assert that the Linux bridge lists the tab and that play, pause, volume, mute and seek work.
 - **Release**: NativeAOT `linux-x64` and `linux-arm64` → AppImage, tar.gz, deb, rpm, and an AUR push. Set `AVALONIA_TELEMETRY_OPTOUT=1` for every job.
 
 ---
@@ -283,7 +289,8 @@ Browsers to test with the extension: Chrome (.deb/.rpm), Chromium, Firefox (Ubun
 
 ## 12. Next steps
 
-1. Create the GitHub repository and push this folder (plan, findings, spikes, test scripts).
-2. Phase 1: `shared/UPSTREAM`, the sync script, and the vendored bridge with its tests.
+1. ~~Create the GitHub repository and push this folder.~~ Done.
+2. ~~Phase 1: the vendored bridge with its tests, and the extension test.~~ Done.
 3. Phase 2: turn the AudioProbe into the real services.
-4. In parallel, whenever hardware is available: the four "still to verify" items in the findings.
+4. Optional, whenever convenient: the small upstream changes listed in [phase1-notes.md](phase1-notes.md#changes-worth-proposing-upstream).
+5. In parallel, whenever hardware is available: the four "still to verify" items in the findings.

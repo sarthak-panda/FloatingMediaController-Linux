@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Everything below the UI: code shared with the Windows app (Upstream/, copied by
+       scripts/sync-upstream.py) and, from Phase 2, the Linux media and audio services. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>FloatingMediaController</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- BrowserBridgeServer.Send(object) serializes with reflection, which NativeAOT disables by default.
+         Kept visible until upstream takes typed commands (see docs/phase1-notes.md). -->
+    <WarningsNotAsErrors>IL2026;IL3050</WarningsNotAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FloatingMediaController.Linux.Tests" />
+  </ItemGroup>
+</Project>

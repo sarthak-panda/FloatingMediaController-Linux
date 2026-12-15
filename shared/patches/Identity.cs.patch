@@ -1,0 +1,31 @@
+diff --git a/src/FloatingMediaController/Services/Identity.cs b/src/FloatingMediaController/Services/Identity.cs
+index 61393d5..8c15e09 100644
+--- a/src/FloatingMediaController/Services/Identity.cs
++++ b/src/FloatingMediaController/Services/Identity.cs
+@@ -113,7 +113,9 @@ internal static class AppMatcher
+ 
+         var name = family[..split];
+         var publisher = family[(split + 1)..];
+-        var folder = Path.GetFileName(Path.GetDirectoryName(exePath)) ?? string.Empty;
++        // Split on both separators: Windows paths also need to work where '\\' is not one (tests on Linux).
++        var parts = exePath.Split('\\', '/');
++        var folder = parts.Length > 1 ? parts[^2] : string.Empty;
+         return folder.StartsWith(name + "_", StringComparison.OrdinalIgnoreCase) &&
+                folder.EndsWith("__" + publisher, StringComparison.OrdinalIgnoreCase);
+     }
+@@ -286,6 +288,7 @@ internal static class AppIdentity
+             }
+         }
+ 
++#if WINDOWS
+         if (id.Contains('!'))
+         {
+             try
+@@ -302,6 +305,7 @@ internal static class AppIdentity
+                 // Not a packaged app or API unavailable.
+             }
+         }
++#endif
+ 
+         if (exePath is not null)
+         {
