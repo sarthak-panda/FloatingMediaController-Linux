@@ -1,0 +1,23 @@
+{
+  "windowing": "XID",
+  "requestedPosition": "1200,80",
+  "actualPosition": "900,278",
+  "positionsSeen": [
+    "900,278"
+  ],
+  "clientSize": "340x179",
+  "renderScaling": 1,
+  "actualTransparency": "Transparent",
+  "topmost": true,
+  "screen": "0, 0, 1600, 900 scale 1",
+  "screens": 1,
+  "x11Setup": "WM_CLASS=floating-media-controller/FloatingMediaController, type=UTILITY",
+  "x11Compositor": true,
+  "x11WindowManager": "Openbox",
+  "env": {
+    "XDG_SESSION_TYPE": null,
+    "XDG_CURRENT_DESKTOP": null,
+    "WAYLAND_DISPLAY": null,
+    "DISPLAY": ":7"
+  }
+}

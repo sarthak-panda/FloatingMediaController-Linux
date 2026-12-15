@@ -1,0 +1,71 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="WindowSpike.MainWindow"
+        Title="Floating Media Controller"
+        Width="340" SizeToContent="Height"
+        WindowDecorations="None"
+        CanResize="False"
+        Topmost="True"
+        ShowInTaskbar="False"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        FontSize="13">
+  <Window.Resources>
+    <!-- Midnight theme, same values as Themes.cs on Windows: panel #18181B at 0xCC alpha -->
+    <SolidColorBrush x:Key="PanelBrush" Color="#CC18181B" />
+    <SolidColorBrush x:Key="TextBrush" Color="#F4F4F5" />
+    <SolidColorBrush x:Key="TextDimBrush" Color="#A1A1AA" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#60CDFF" />
+    <FontFamily x:Key="IconFont">avares://WindowSpike/Assets#FluentSystemIcons-Regular</FontFamily>
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="Button.icon">
+      <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="Padding" Value="6" />
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+  </Window.Styles>
+
+  <Border x:Name="Panel" CornerRadius="10" Background="{StaticResource PanelBrush}"
+          BorderBrush="#33FFFFFF" BorderThickness="1" Padding="10">
+    <StackPanel Spacing="8">
+      <!-- Header: drag area + header buttons, as in MainWindow.xaml on Windows -->
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Ellipse Width="8" Height="8" Fill="#22C55E" />
+          <TextBlock Text="2 playing" Foreground="{StaticResource TextDimBrush}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal">
+          <Button Classes="icon" Content="&#xf6a9;" ToolTip.Tip="Settings" />
+          <Button Classes="icon" Content="&#xf5a1;" ToolTip.Tip="Pause all" />
+          <Button Classes="icon" Content="&#xf601;" ToolTip.Tip="Always on top" />
+          <Button Classes="icon" Content="&#xf2b6;" ToolTip.Tip="Collapse to pill" />
+          <Button Classes="icon" x:Name="CloseButton" Content="&#xf369;" ToolTip.Tip="Close" />
+        </StackPanel>
+      </Grid>
+
+      <!-- One session row -->
+      <Border CornerRadius="8" Background="#14FFFFFF" Padding="8">
+        <Grid ColumnDefinitions="44,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10">
+          <Border Grid.RowSpan="2" Width="44" Height="44" CornerRadius="6" Background="{StaticResource AccentBrush}" />
+          <StackPanel Grid.Column="1">
+            <TextBlock Text="Test tone · 440 Hz" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="VLC media player" Foreground="{StaticResource TextDimBrush}" FontSize="12" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" Spacing="2">
+            <Button Classes="icon" Content="&#xf628;" />
+            <Button Classes="icon" Content="&#xf605;" />
+            <Button Classes="icon" Content="&#xf569;" />
+            <TextBlock Text="&#xeb42;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="8,0,4,0" Foreground="{StaticResource TextDimBrush}" />
+            <Slider Width="110" Minimum="0" Maximum="100" Value="64" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Grid.Row="2" Grid.ColumnSpan="2" x:Name="Status" FontSize="11" Margin="0,6,0,0"
+                     Foreground="{StaticResource TextDimBrush}" TextWrapping="Wrap" />
+        </Grid>
+      </Border>
+    </StackPanel>
+  </Border>
+</Window>

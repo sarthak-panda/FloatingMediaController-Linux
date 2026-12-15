@@ -1,0 +1,20 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="WindowSpike.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <FluentTheme />
+  </Application.Styles>
+  <TrayIcon.Icons>
+    <TrayIcons>
+      <TrayIcon ToolTipText="Floating Media Controller (spike)" Icon="/Assets/icon.png">
+        <TrayIcon.Menu>
+          <NativeMenu>
+            <NativeMenuItem Header="Show widget" Click="OnShow" />
+            <NativeMenuItem Header="Exit" Click="OnExit" />
+          </NativeMenu>
+        </TrayIcon.Menu>
+      </TrayIcon>
+    </TrayIcons>
+  </TrayIcon.Icons>
+</Application>
