@@ -36,7 +36,7 @@
 | `%LOCALAPPDATA%` | `settings.json`, `app.log` | `$XDG_CONFIG_HOME/FloatingMediaController/settings.json`, `$XDG_STATE_HOME/FloatingMediaController/app.log` | Trivial |
 | `MemoryTrimmer`, `MtaWorker` | Windows working-set trim, COM thread | Dropped; Pulse gets its own threaded main loop | Trivial |
 | `BrowserBridgeServer.cs` | Loopback WebSocket server | **Unchanged.** It is plain `System.Net.Sockets` | None |
-| `Segoe Fluent Icons` / `Segoe UI` fonts | Glyphs and text | Segoe may not be redistributed. Bundle **Fluent UI System Icons** (MIT) as the icon font, or switch glyphs to vector paths; UI font `Inter` (bundled) or the system font | Low, but touches every glyph |
+| `Segoe Fluent Icons` / `Segoe UI` fonts | Glyphs and text | Segoe may not be redistributed. Bundle **Fluent UI System Icons** (MIT) as the icon font and **Selawik** (Microsoft's OFL, metric-compatible stand-in for Segoe UI) as the UI font. Phase 0 showed the result matches the Windows look closely | Low, but touches every glyph |
 
 ### Linux-specific behaviour to keep in mind
 
@@ -147,7 +147,7 @@ Unit-test this with fixture data captured from real systems, like the existing O
 1. **Styles first.** Port `Themes/Styles.xaml` (buttons, sliders, scrollbar, menus, tooltips) and `ThemeService`. All 7 themes keep their colours. The existing "every theme defines every brush the XAML uses" test is ported and runs against the `.axaml`.
 2. **Main window.** `SystemDecorations="None"`, `TransparencyLevelHint="Transparent"`, `Topmost`, `CanResize="False"`, `SizeToContent`. Drag via `BeginMoveDrag`. Wheel-to-volume, seek bar, pill mode and the idle pill map one to one onto Avalonia controls and behaviours.
 3. **Settings window.** A straight port. Options the current desktop cannot honour are **hidden, not greyed out**, driven by `IPlatformCapabilities` (acrylic, minimize to taskbar, close to tray when there is no tray).
-4. **Glyphs and fonts.** Bundle the Fluent UI System Icons font and replace the Segoe code points with a mapping table. Bundle Inter, or use `system-ui`. Check the result in Light and Midnight.
+4. **Glyphs and fonts.** Bundle Fluent UI System Icons (subset) and Selawik, and replace the Segoe code points with a mapping table (started in the window spike). Check the result in all 7 themes against Windows screenshots.
 5. **Without a compositor** (bare X11 sessions, XFCE with compositing off): there is no translucency. Detect it (`_NET_WM_CM_S0`) and fall back to an opaque panel with square corners, so the widget never shows black corners.
 6. **HiDPI and fractional scaling.** Avalonia follows `Xft.dpi` and the XWayland scale. Test 100 %, 125 %, 150 % and 200 %.
 

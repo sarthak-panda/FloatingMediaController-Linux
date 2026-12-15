@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     {
         _args = ParseArgs(args);
         AvaloniaXamlLoader.Load(this);
+        DataContext = new SampleWidget();
 
         // Set WM_CLASS and the window type before the window is mapped, so window managers
         // and compositor rules (Hyprland, Sway, i3) can match and float it from the start.
@@ -36,7 +37,7 @@ public partial class MainWindow : Window
             Position = new PixelPoint(int.Parse(xs), int.Parse(ys));
         }
 
-        this.FindControl<Border>("Panel")!.PointerPressed += (_, e) =>
+        this.FindControl<Border>("PanelFrame")!.PointerPressed += (_, e) =>
         {
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
             Console.Error.WriteLine($"[spike] pointer pressed at {e.GetPosition(this)}, starting move drag");
@@ -58,8 +59,7 @@ public partial class MainWindow : Window
         }
         await Task.Delay(1500); // let the window manager settle the window first
         var report = BuildReport();
-        this.FindControl<TextBlock>("Status")!.Text =
-            $"{report["windowing"]} · transparency {report["actualTransparency"]} · compositor {report["x11Compositor"]}";
+        Console.Error.WriteLine($"[spike] {report["windowing"]} · transparency {report["actualTransparency"]} · compositor {report["x11Compositor"]}");
 
         if (_args.TryGetValue("report", out var path))
         {

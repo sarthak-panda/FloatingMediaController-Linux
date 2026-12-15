@@ -1,71 +1,153 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:WindowSpike"
         x:Class="WindowSpike.MainWindow"
+        x:DataType="local:SampleWidget"
         Title="Floating Media Controller"
-        Width="340" SizeToContent="Height"
+        SizeToContent="WidthAndHeight"
         WindowDecorations="None"
         CanResize="False"
         Topmost="True"
         ShowInTaskbar="False"
         Background="Transparent"
         TransparencyLevelHint="Transparent"
-        FontSize="13">
-  <Window.Resources>
-    <!-- Midnight theme, same values as Themes.cs on Windows: panel #18181B at 0xCC alpha -->
-    <SolidColorBrush x:Key="PanelBrush" Color="#CC18181B" />
-    <SolidColorBrush x:Key="TextBrush" Color="#F4F4F5" />
-    <SolidColorBrush x:Key="TextDimBrush" Color="#A1A1AA" />
-    <SolidColorBrush x:Key="AccentBrush" Color="#60CDFF" />
-    <FontFamily x:Key="IconFont">avares://WindowSpike/Assets#FluentSystemIcons-Regular</FontFamily>
-  </Window.Resources>
+        FontFamily="{StaticResource UiFont}"
+        FontSize="12"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+  <!-- Port of MainWindow.xaml from the Windows app (expanded panel). Glyphs map Segoe Fluent Icons
+       code points to Fluent UI System Icons; see Glyphs in SampleData.cs. -->
+
+  <Window.DataTemplates>
+    <DataTemplate DataType="local:SampleRow">
+      <Grid Name="RowRoot" Classes="row" Margin="6,1" Background="Transparent">
+        <Border Name="HoverPlate" CornerRadius="8" Background="{DynamicResource RowHoverBrush}" Opacity="0" />
+
+        <Grid Margin="8,7,8,6" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto">
+          <!-- Artwork with the source's icon as a badge -->
+          <Grid Grid.RowSpan="3" Width="30" Height="30" Margin="0,2,10,0" VerticalAlignment="Top">
+            <Border CornerRadius="7" ClipToBounds="True" Background="{DynamicResource HoverBrush}">
+              <Image Source="{Binding Artwork}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            </Border>
+            <Border Width="15" Height="15" CornerRadius="4" Margin="0,0,-4,-4" Padding="0" ClipToBounds="True" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    Background="{DynamicResource MenuBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
+                    IsVisible="{Binding HasBadge}">
+              <Image Source="{Binding Badge}" Width="13" Height="13" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            </Border>
+          </Grid>
+
+          <!-- Title + source label -->
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+            <TextBlock Text="{Binding Subtitle}" FontSize="11" Margin="0,1,0,0"
+                       Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+
+          <!-- Previous / Play-Pause / Next -->
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Theme="{StaticResource IconButton}" Width="26" Height="26" FontSize="14"
+                    IsEnabled="{Binding CanPrevious}" Content="&#xF628;" ToolTip.Tip="Previous" />
+            <Button Theme="{StaticResource PlayButton}" Margin="2,0"
+                    IsEnabled="{Binding CanPlayPause}" Content="{Binding PlayGlyph}" ToolTip.Tip="Play / pause" />
+            <Button Theme="{StaticResource IconButton}" Width="26" Height="26" FontSize="14"
+                    IsEnabled="{Binding CanNext}" Content="&#xF569;" ToolTip.Tip="Next" />
+          </StackPanel>
+
+          <!-- Elapsed + progress + length -->
+          <DockPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,5,0,0" IsVisible="{Binding HasTimeline}">
+            <TextBlock DockPanel.Dock="Left" MinWidth="30" VerticalAlignment="Center" FontSize="10"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding PositionText}" />
+            <TextBlock DockPanel.Dock="Right" MinWidth="30" TextAlignment="Right" VerticalAlignment="Center" FontSize="10"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding DurationText}" />
+            <Slider Theme="{StaticResource ProgressSlider}" Margin="4,0" VerticalAlignment="Center"
+                    Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds}" />
+          </DockPanel>
+
+          <!-- Mute + volume + percentage + device -->
+          <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="-4,2,0,0">
+            <Button DockPanel.Dock="Left" Theme="{StaticResource IconButton}" Width="24" Height="22" FontSize="13"
+                    Content="&#xEB42;" ToolTip.Tip="Mute / unmute" />
+            <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" Width="24" Height="22" FontSize="13" Margin="2,0,0,0"
+                    Content="&#xF04E0;" ToolTip.Tip="Choose the output device" />
+            <TextBlock DockPanel.Dock="Right" Width="36" TextAlignment="Right" VerticalAlignment="Center"
+                       FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding VolumeText}" />
+            <Slider Theme="{StaticResource VolumeSlider}" Margin="4,0,0,0" VerticalAlignment="Center" Value="{Binding Volume}" />
+          </DockPanel>
+        </Grid>
+      </Grid>
+    </DataTemplate>
+  </Window.DataTemplates>
+
   <Window.Styles>
-    <Style Selector="Button.icon">
-      <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-      <Setter Property="FontSize" Value="16" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-      <Setter Property="Padding" Value="6" />
-      <Setter Property="MinWidth" Value="0" />
+    <!-- Row hover plate fades in and out, as the WPF storyboard does. -->
+    <Style Selector="Grid.row > Border#HoverPlate">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Grid.row:pointerover > Border#HoverPlate">
+      <Setter Property="Opacity" Value="1" />
     </Style>
   </Window.Styles>
 
-  <Border x:Name="Panel" CornerRadius="10" Background="{StaticResource PanelBrush}"
-          BorderBrush="#33FFFFFF" BorderThickness="1" Padding="10">
-    <StackPanel Spacing="8">
-      <!-- Header: drag area + header buttons, as in MainWindow.xaml on Windows -->
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Ellipse Width="8" Height="8" Fill="#22C55E" />
-          <TextBlock Text="2 playing" Foreground="{StaticResource TextDimBrush}" />
-        </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal">
-          <Button Classes="icon" Content="&#xf6a9;" ToolTip.Tip="Settings" />
-          <Button Classes="icon" Content="&#xf5a1;" ToolTip.Tip="Pause all" />
-          <Button Classes="icon" Content="&#xf601;" ToolTip.Tip="Always on top" />
-          <Button Classes="icon" Content="&#xf2b6;" ToolTip.Tip="Collapse to pill" />
-          <Button Classes="icon" x:Name="CloseButton" Content="&#xf369;" ToolTip.Tip="Close" />
-        </StackPanel>
-      </Grid>
+  <!-- Outer margin leaves room for the drop shadow. -->
+  <Grid Margin="10">
+    <Grid Width="348">
+      <Border Name="PanelPlate" CornerRadius="12" Background="{DynamicResource PanelBrush}" BoxShadow="0 3 18 0 #73000000" />
 
-      <!-- One session row -->
-      <Border CornerRadius="8" Background="#14FFFFFF" Padding="8">
-        <Grid ColumnDefinitions="44,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10">
-          <Border Grid.RowSpan="2" Width="44" Height="44" CornerRadius="6" Background="{StaticResource AccentBrush}" />
-          <StackPanel Grid.Column="1">
-            <TextBlock Text="Test tone · 440 Hz" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-            <TextBlock Text="VLC media player" Foreground="{StaticResource TextDimBrush}" FontSize="12" />
-          </StackPanel>
-          <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" Spacing="2">
-            <Button Classes="icon" Content="&#xf628;" />
-            <Button Classes="icon" Content="&#xf605;" />
-            <Button Classes="icon" Content="&#xf569;" />
-            <TextBlock Text="&#xeb42;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="8,0,4,0" Foreground="{StaticResource TextDimBrush}" />
-            <Slider Width="110" Minimum="0" Maximum="100" Value="64" VerticalAlignment="Center" />
-          </StackPanel>
-          <TextBlock Grid.Row="2" Grid.ColumnSpan="2" x:Name="Status" FontSize="11" Margin="0,6,0,0"
-                     Foreground="{StaticResource TextDimBrush}" TextWrapping="Wrap" />
-        </Grid>
+      <Border Name="PanelFrame" CornerRadius="12" Background="Transparent" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1">
+        <StackPanel>
+          <!-- Header / drag bar -->
+          <DockPanel Margin="12,6,6,4" Background="Transparent">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Theme="{StaticResource IconButton}" Content="&#xF6A9;" ToolTip.Tip="Settings" />
+              <Button Theme="{StaticResource IconButton}" Content="&#xF5A1;" ToolTip.Tip="Pause all" />
+              <Button Theme="{StaticResource IconButton}" Content="&#xEB42;" ToolTip.Tip="Mute / unmute all" />
+              <Button Theme="{StaticResource IconButton}" Content="&#xF601;" ToolTip.Tip="Always on top" />
+              <Button Theme="{StaticResource IconButton}" Content="&#xF2B6;" ToolTip.Tip="Collapse to pill" />
+              <Button Theme="{StaticResource IconButton}" Content="&#xEBD0;" ToolTip.Tip="Minimize" />
+              <Button Theme="{StaticResource IconButton}" Name="CloseButton" Content="&#xF369;" ToolTip.Tip="Hide to the tray" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="&#xE854;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                         Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="Now Playing" FontWeight="SemiBold" Margin="7,0,6,0" VerticalAlignment="Center" />
+              <Border CornerRadius="8" Background="{DynamicResource AccentSoftBrush}" Padding="6,1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding SessionCount}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+              </Border>
+              <Ellipse Width="7" Height="7" Margin="8,0,0,0" VerticalAlignment="Center" Fill="{DynamicResource ConnectedBrush}"
+                       ToolTip.Tip="Browser extension connected" />
+            </StackPanel>
+          </DockPanel>
+
+          <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="12,0,12,2" />
+
+          <!-- Output device, its volume, and Refresh -->
+          <DockPanel Margin="12,3,6,1" Background="Transparent">
+            <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" Width="28" Height="24"
+                    Content="&#xF13D;" ToolTip.Tip="Refresh: look for everything again" />
+            <Button DockPanel.Dock="Left" Theme="{StaticResource TextButton}" Width="136" Margin="-6,0,0,0" Padding="6,3"
+                    ToolTip.Tip="Everything plays on Speakers. Click to change.">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="&#xF2A3;" FontFamily="{StaticResource IconFont}" FontSize="12" Margin="5,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding OutputDeviceName}" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              </DockPanel>
+            </Button>
+            <Button DockPanel.Dock="Left" Theme="{StaticResource IconButton}" Width="24" Height="22" Margin="4,0,0,0" FontSize="13"
+                    Content="&#xEB42;" ToolTip.Tip="Mute / unmute the system" />
+            <TextBlock DockPanel.Dock="Right" Width="36" TextAlignment="Right" VerticalAlignment="Center" FontSize="11"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding MasterVolumeText}" />
+            <Slider Theme="{StaticResource VolumeSlider}" Margin="4,0,0,0" VerticalAlignment="Center" Value="{Binding MasterVolume}" />
+          </DockPanel>
+
+          <!-- Every active session -->
+          <ScrollViewer MaxHeight="460" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Sessions}" Margin="0,2,0,6" />
+          </ScrollViewer>
+        </StackPanel>
       </Border>
-    </StackPanel>
-  </Border>
+    </Grid>
+  </Grid>
 </Window>

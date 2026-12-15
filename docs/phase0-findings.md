@@ -9,7 +9,9 @@
 
 Three items still need real hardware or newer desktops (see the end of this page).
 
-![The spike widget on X11 (Openbox + picom), translucent over the wallpaper after being dragged](phase0/x11-openbox-picom.png)
+![Windows (left, from the main README) and the Linux port (right), same made-up content, both at 2× scale](phase0/windows-vs-linux.png)
+
+*Left: the Windows app. Right: the Avalonia port on Linux (X11 + compositor), rendered by `spikes/scripts/compare.sh`.*
 
 ## 1. Audio and media (`spikes/AudioProbe`)
 
@@ -55,14 +57,30 @@ The spike window is borderless, transparent, always on top and kept out of the t
 - **On Sway, i3, Hyprland and niri, the app positions itself over the compositor's IPC socket** (`SWAYSOCK`/`I3SOCK`, `HYPRLAND_INSTANCE_SIGNATURE` → `hyprctl dispatch movewindowpixel` / `pin`, `NIRI_SOCKET`). This replaces "please add a window rule" for most users. The documented rules stay as a fallback.
 - **No compositor → opaque panel.** Avalonia reports `ActualTransparencyLevel = None`, which is enough to switch styles.
 
-## 3. Tray, shortcuts, footprint
+## 3. Looking the same as on Windows
+
+The first window spike tested only window behaviour, and it looked plainer than the Windows widget. The spike now **ports `MainWindow.xaml` and `Themes/Styles.xaml` directly**: same layout, sizes, margins, Midnight brushes (computed as `ThemeService.BrushColors` does), icon buttons with hover plates, round accent play buttons, thin 4 px sliders with the 12 px knob, the bordered output-device picker, artwork with an app badge, the 12 px corners with a drop shadow, and the row hover fade. The screenshot above compares the result with the Windows README image.
+
+What makes the difference:
+
+| Windows | Linux replacement | Why |
+|---|---|---|
+| Segoe UI Variable | **Selawik** (Microsoft, SIL OFL), regular + semibold, bundled | Segoe may not be redistributed. Selawik is Microsoft's own metric-compatible open stand-in, so the text widths and the layout stay the same |
+| Segoe Fluent Icons | **Fluent UI System Icons** (Microsoft, MIT), bundled | same design language; a code-point table maps each glyph (e.g. `E768→F605` play, `E769→F5A1` pause, `E892→F628` previous) |
+| WPF `DropShadowEffect` | Avalonia `BoxShadow="0 3 18 0 #73000000"` | same blur and offset; needs a compositor (without one the panel is drawn opaque, as planned) |
+| WPF storyboard on row hover | Avalonia `DoubleTransition` on `Opacity` | same 0.12–0.2 s fade |
+| WPF default button border on the picker | explicit `#707070` 1 px border | WPF supplies it implicitly; Avalonia has to be told |
+
+Remaining visible differences are small: Selawik's letter shapes (they are close to Segoe UI but not identical), and a few icons whose Fluent shapes differ slightly from Segoe's (the device icon especially). The real artwork and favicons will come from the media sources, as on Windows.
+
+## 4. Tray, shortcuts, footprint
 
 | Check | Result |
 |---|---|
 | **Tray icon** (StatusNotifierItem) | ✅ With a StatusNotifierWatcher on the bus (a stand-in for KDE, Waybar and GNOME's AppIndicator extension), Avalonia's `TrayIcon` registered and exposed its 32×32 icon, tooltip and menu ("Show widget", "Exit") over D-Bus. |
 | **No tray** detection | ✅ The probe reports "no StatusNotifierWatcher" correctly, so "close hides to tray" can be turned off where it would make the widget unreachable. |
 | **Global shortcut** detection | ✅ The probe tells apart "no portal", "portal without GlobalShortcuts" (`InvalidArgs`, as on Ubuntu 24.04 without a backend) and "GlobalShortcuts version N". ⚠️ **Not tested against a real backend** (needs GNOME 48+, Plasma 5.27+ or Hyprland's portal). |
-| **Icon font** | ✅ Fluent UI System Icons (MIT) replaces Segoe Fluent Icons; the glyphs look the same (see screenshot). The font is 2.9 MB, so **subset it** to the ~40 glyphs used. |
+| **Fonts** | ✅ See §3. The icon font is 2.9 MB and Selawik about 250 KB a weight, so **subset the icon font** to the ~40 glyphs used. |
 | **Idle CPU** | ✅ 0.25 % (JIT), 0.00 % (NativeAOT) over 20 s |
 | **Memory** (software rendering, which is the worst case) | JIT: 185 MB RSS, of which 55 MB is private. **NativeAOT: 133 MB RSS, 42 MB private.** Private memory is what Task Manager's default column shows on Windows, so the Windows target of "<45 MB" is met with AOT. Most of the rest is shared libraries (Skia, Mesa). |
 | **NativeAOT** | ✅ Avalonia 12 + the window spike build and run AOT. Download: a **16 MB** `.tar.gz` (25 MB binary + Skia + HarfBuzz). Only warnings: reflection-based `System.Text.Json`, so use source-generated JSON in the real app. |
@@ -72,7 +90,7 @@ Other notes:
 - Avalonia starts `xdg-desktop-portal` at launch, to read theme settings. That's harmless, but it is why portal warnings appear in logs on minimal systems.
 - The `Avalonia.BuildServices` package sends build-time telemetry. Set `AVALONIA_TELEMETRY_OPTOUT=1` in CI and in the docs.
 
-## 4. Still to verify on real machines (before or during Phase 4)
+## 5. Still to verify on real machines (before or during Phase 4)
 
 1. **GlobalShortcuts portal**: Ctrl+Alt+M on GNOME 48+ (Fedora, Ubuntu 25.04+), Plasma 6 and Hyprland.
 2. **Plasma 6 / KWin 6** and **Hyprland**: Hyprland isn't packaged for Ubuntu 24.04, so it couldn't be run here. Check XWayland position, `pin` over IPC and blur.
