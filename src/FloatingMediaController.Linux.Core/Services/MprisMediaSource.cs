@@ -68,7 +68,7 @@ public sealed class MprisMediaSource : IDisposable
     /// <param name="address">A D-Bus address; null for the session bus ($DBUS_SESSION_BUS_ADDRESS).</param>
     public async Task InitializeAsync(string? address = null)
     {
-        _address = address ?? DBusAddress.Session;
+        _address = address ?? SessionBus.Address;
         if (_address is null)
         {
             Log.Info("No D-Bus session bus: no MPRIS players.");

@@ -109,7 +109,8 @@ public partial class App : Application
         {
             Log.Error(ex, "Start-up failed");
             Console.Error.WriteLine($"Floating Media Controller could not start: {ex.Message}\nDetails: {Path.Combine(Log.Directory, "app.log")}");
-            _desktop?.Shutdown(1);
+            // Once the main loop runs: shutting down before it starts makes Avalonia throw.
+            Dispatcher.UIThread.Post(() => _desktop?.Shutdown(1));
         }
     }
 

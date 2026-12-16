@@ -12,7 +12,7 @@
     <IsAotCompatible>true</IsAotCompatible>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <Version>0.5.0</Version>
+    <Version>0.6.0</Version>
     <!-- Release builds are NativeAOT (dotnet publish -r linux-x64 -p:PublishAot=true): see packaging/linux. -->
     <!-- The vendored bridge serializes JsonElement payloads through Serialize<object>: see Core/AotSuppressions.cs. -->
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>

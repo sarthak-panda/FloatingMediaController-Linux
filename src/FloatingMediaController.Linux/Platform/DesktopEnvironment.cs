@@ -87,7 +87,7 @@ public sealed class PlatformCapabilities
 
     private static async Task<bool> HasStatusNotifierWatcherAsync()
     {
-        if (DBusAddress.Session is not { } address)
+        if (SessionBus.Address is not { } address)
             return false;
 
         try

@@ -69,7 +69,7 @@ internal sealed class PortalShortcut : IGlobalShortcut
     /// <summary>Connects and checks that a portal backend offers GlobalShortcuts; null when none does.</summary>
     public static async Task<PortalShortcut?> TryCreateAsync(string? address = null)
     {
-        address ??= DBusAddress.Session;
+        address ??= SessionBus.Address;
         if (address is null)
             return null;
 

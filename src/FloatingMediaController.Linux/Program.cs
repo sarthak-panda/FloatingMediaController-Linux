@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Media;
 using FloatingMediaController.Infrastructure;
 using FloatingMediaController.Platform;
 
@@ -93,5 +94,8 @@ internal static class Program
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .With(new X11PlatformOptions { WmClass = "FloatingMediaController" })
+            // The bundled font as the default, so the widget starts on a system with no fonts installed
+            // (a minimal Arch install or container); system fonts are still used as fallbacks.
+            .With(new FontManagerOptions { DefaultFamilyName = "avares://FloatingMediaController.Linux/Assets/Fonts#Selawik" })
             .LogToTrace();
 }
