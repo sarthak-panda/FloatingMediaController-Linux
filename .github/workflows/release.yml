@@ -107,7 +107,10 @@ jobs:
           name: dist-x64
           path: dist
       - name: AUR package
-        run: packaging/linux/aur/pkgbuild.sh dist "${TAG#v}" dist
+        # Artifacts don't keep file modes: make the AppImage executable again, as a user does after downloading.
+        run: |
+          chmod +x dist/*.AppImage
+          packaging/linux/aur/pkgbuild.sh dist "${TAG#v}" dist
       - name: Install and start on each distro
         timeout-minutes: 30
         run: tests/packaging/distros.sh dist
