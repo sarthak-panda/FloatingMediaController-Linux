@@ -103,3 +103,7 @@ Files under `Upstream/` folders come from the main repository and are never edit
 - [`spikes/scripts`](spikes/scripts): the headless test harness. `setup.sh` (as root, Ubuntu 24.04) then `run-all.sh`.
 
 Building needs the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Avalonia's build tooling sends anonymous telemetry unless `AVALONIA_TELEMETRY_OPTOUT=1` is set.
+
+## License
+
+[MIT](LICENSE). Third-party components and fonts: [packaging/linux/THIRD-PARTY-NOTICES.md](packaging/linux/THIRD-PARTY-NOTICES.md).

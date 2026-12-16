@@ -38,7 +38,7 @@ Two changes made it build and run:
 The same files in every format ([layout](../packaging/linux/README.md)): the app in
 `/usr/lib/floating-media-controller` with a link in `/usr/bin`, the menu entry
 `io.github.sarthak_panda.FloatingMediaController.desktop` (with *Show or Hide the Widget* and *Quit* actions), AppStream
-metainfo, icons from 16 to 512 px plus SVG (the extension's icon, redrawn as SVG), and the third-party notices.
+metainfo, icons from 16 to 512 px plus SVG (the extension's icon, redrawn as SVG), the license and third-party notices.
 
 - **Dependencies.** Avalonia loads the X11 libraries with `dlopen`, so `ldd` misses them; they are listed by hand.
   The deb names Debian packages; the rpm requires libraries (`libX11.so.6()(64bit)`…), so the same file installs
@@ -81,9 +81,9 @@ a workflow artifact, ready to upload by hand.
 
 ## Before the public beta
 
-- **A license.** Neither this repository nor the main one has one, so the packages say `LicenseRef-proprietary`
-  (all rights reserved), and the AUR and most software centres expect an open-source license. Choosing one is the
-  owner's call; it is one line in `nfpm.yaml`, the metainfo file and `aur/PKGBUILD.in`.
+- **License: MIT** ([`LICENSE`](../LICENSE)), in every package (`/usr/share/doc/floating-media-controller/LICENSE`,
+  and `/usr/share/licenses/` on Arch) and the AppStream metadata. The main repository has no license file of its
+  own yet; the files vendored from it (`Upstream/`) are covered here by the same owner's choice.
 - The first tagged release, and with it the first run of the ARM64 build and of the distro installs.
 - The AUR account and `AUR_SSH_KEY` secret.
 - Flathub stays Phase 7, as planned.

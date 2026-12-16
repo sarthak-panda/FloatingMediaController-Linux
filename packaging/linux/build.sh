@@ -22,7 +22,7 @@
 #   /usr/share/applications/io.github.sarthak_panda.FloatingMediaController.desktop
 #   /usr/share/metainfo/io.github.sarthak_panda.FloatingMediaController.metainfo.xml
 #   /usr/share/icons/hicolor/{16x16…512x512,scalable}/apps/io.github.sarthak_panda.FloatingMediaController.{png,svg}
-#   /usr/share/doc/floating-media-controller/{THIRD-PARTY-NOTICES.md, font licenses}
+#   /usr/share/doc/floating-media-controller/{LICENSE, THIRD-PARTY-NOTICES.md, font licenses}
 set -euo pipefail
 export AVALONIA_TELEMETRY_OPTOUT=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -91,7 +91,7 @@ for dir in "$here"/icons/*x*/; do
   install -Dm 644 "$dir/$id.png" "$share/icons/hicolor/$size/apps/$id.png"
 done
 install -m 644 "$here/icons/$id.svg" "$share/icons/hicolor/scalable/apps/"
-install -m 644 "$here/THIRD-PARTY-NOTICES.md" "$root"/src/FloatingMediaController.Linux/Assets/Fonts/*.txt "$share/doc/$name/"
+install -m 644 "$root/LICENSE" "$here/THIRD-PARTY-NOTICES.md" "$root"/src/FloatingMediaController.Linux/Assets/Fonts/*.txt "$share/doc/$name/"
 [ -s "$lib/$name" ] || { echo "no binary in $publish" >&2; exit 1; }
 find "$stage" -exec touch -h -d "@${SOURCE_DATE_EPOCH:-$(git -C "$root" log -1 --format=%ct 2>/dev/null || date +%s)}" {} +
 

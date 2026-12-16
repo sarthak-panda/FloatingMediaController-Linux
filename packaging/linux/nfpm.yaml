@@ -9,8 +9,7 @@ priority: optional
 maintainer: sarthak-panda <sarthak-panda@users.noreply.github.com>
 vendor: sarthak-panda
 homepage: https://github.com/sarthak-panda/FloatingMediaController-Linux
-# No license has been chosen for the project yet: until one is, the code is all rights reserved.
-license: LicenseRef-proprietary
+license: MIT
 description: |-
   Every playing tab and app, in one floating widget
   A small always-on-top widget that lists everything playing sound: browser tabs (through the companion

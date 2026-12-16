@@ -10,7 +10,7 @@ layout for every format:
 | `/usr/share/applications/io.github.sarthak_panda.FloatingMediaController.desktop` | [menu entry](io.github.sarthak_panda.FloatingMediaController.desktop), with *Show or Hide* and *Quit* actions |
 | `/usr/share/metainfo/io.github.sarthak_panda.FloatingMediaController.metainfo.xml` | [AppStream](io.github.sarthak_panda.FloatingMediaController.metainfo.xml) (software centres) |
 | `/usr/share/icons/hicolor/…/apps/io.github.sarthak_panda.FloatingMediaController.{png,svg}` | [icons](icons/), 16–512 px and SVG |
-| `/usr/share/doc/floating-media-controller/` | [third-party notices](THIRD-PARTY-NOTICES.md) and font licenses |
+| `/usr/share/doc/floating-media-controller/` | the [license](../../LICENSE) (MIT), [third-party notices](THIRD-PARTY-NOTICES.md) and font licenses |
 
 The desktop file's name is the app id the global-shortcut portal is told (`AppInfo.Id`), so the desktop shows the
 app's name and icon beside its shortcut.
