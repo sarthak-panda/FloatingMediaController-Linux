@@ -39,7 +39,12 @@ output). The binary needs the glibc of the system it was built on: release build
 
 1. Set `<Version>` in `src/FloatingMediaController.Linux/FloatingMediaController.Linux.csproj` and add a `<release>`
    to the metainfo file.
-2. Tag and push: `git tag v0.6.0 && git push origin v0.6.0`.
+2. Start it, either way:
+   - on GitHub: **Actions → Release → Run workflow**, pick the branch (normally `main`) and type the version
+     (`0.6.0`). The tag `v0.6.0` is created on that commit when the release is published; if the tag already
+     exists, that tag is rebuilt and the release's files are replaced. From a terminal:
+     `gh workflow run release.yml -f version=0.6.0`;
+   - or tag and push: `git tag v0.6.0 && git push origin v0.6.0`.
 3. [`.github/workflows/release.yml`](../../.github/workflows/release.yml) builds x64 and arm64, installs the x64
    packages on eight distros ([`tests/packaging/distros.sh`](../../tests/packaging/distros.sh)), publishes the
    GitHub release with `SHA256SUMS`, and pushes the AUR package when the `AUR_SSH_KEY` secret is set (otherwise

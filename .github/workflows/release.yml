@@ -1,25 +1,67 @@
 name: Release
 
-# Push a tag like v0.6.0: builds x64 and arm64 on Ubuntu 22.04 (glibc 2.34 baseline), installs the x64 packages on
-# 8 distros, then publishes a GitHub release with every asset, and the AUR package when an AUR key is set up.
+# Two ways to release, as in the main repository's CI / CD workflow:
+#   - Actions → Release → "Run workflow", and type a version (e.g. 0.6.0). The release is built from the branch
+#     chosen there (normally main), and the tag v0.6.0 is created on that commit when the release is published.
+#     If the tag already exists, that tag is rebuilt and its release's files are replaced.
+#   - Or push a tag like v0.6.0.
+# Either way: builds x64 and arm64 on Ubuntu 22.04 (glibc 2.34 baseline), installs the x64 packages on 8 distros,
+# then publishes a GitHub release with every asset (0.x versions as a "Linux beta" pre-release), and the AUR package
+# when an AUR key is set up.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
-      tag:
-        description: "Existing tag to (re)build, e.g. v0.6.0"
+      version:
+        description: "Version to release, e.g. 0.6.0 (tag v0.6.0 is created if it doesn't exist)"
         required: true
+        default: "0.6.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
 
 env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
-  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
+  version:
+    name: Version and commit
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      sha: ${{ steps.v.outputs.sha }}
+      exists: ${{ steps.v.outputs.exists }}
+    steps:
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            v=$(printf '%s' "$INPUT" | tr -d '[:space:]'); v=${v#v}
+          else
+            v=${GITHUB_REF_NAME#v}
+          fi
+          printf '%s' "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::'$v' is not a version like 0.6.0"; exit 1; }
+          tag="v$v"
+          # An existing tag is rebuilt as it is; otherwise the commit this run was started on gets the tag.
+          if sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$tag" -q .sha 2>/dev/null); then exists=true
+          else sha=$GITHUB_SHA; exists=false; fi
+          echo "tag=$tag" >>"$GITHUB_OUTPUT"; echo "sha=$sha" >>"$GITHUB_OUTPUT"; echo "exists=$exists" >>"$GITHUB_OUTPUT"
+          echo "Releasing $tag from $sha (tag exists: $exists)" | tee -a "$GITHUB_STEP_SUMMARY"
+
   build:
     name: Build ${{ matrix.arch }}
+    needs: version
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
     strategy:
       matrix:
         include:
@@ -31,7 +73,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.version.outputs.sha }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -52,12 +94,14 @@ jobs:
 
   test:
     name: Install on each distro
-    needs: build
+    needs: [version, build]
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.version.outputs.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: dist-x64
@@ -70,14 +114,17 @@ jobs:
 
   publish:
     name: GitHub release
-    needs: test
+    needs: [version, test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      SHA: ${{ needs.version.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.version.outputs.sha }}
       - uses: actions/download-artifact@v4
         with:
           pattern: dist-*
@@ -100,7 +147,7 @@ jobs:
           case "$TAG" in v0.*) title="$TAG (Linux beta)"; pre=--prerelease
             notes="$notes
           This is a beta. Known limitations and how to report: https://github.com/${{ github.repository }}/blob/main/docs/beta.md" ;; esac
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag $pre --title "$title" --notes "$notes"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$SHA" $pre --title "$title" --notes "$notes" --generate-notes
           gh release upload "$TAG" dist/* --clobber
       - uses: actions/upload-artifact@v4
         with:
@@ -110,11 +157,12 @@ jobs:
 
   aur:
     name: AUR package
-    needs: publish
+    needs: [version, publish]
     runs-on: ubuntu-latest
     # Set up once: an AUR account owning floating-media-controller-bin, and its SSH private key as the
     # repository secret AUR_SSH_KEY. Without the secret this job does nothing.
     env:
+      TAG: ${{ needs.version.outputs.tag }}
       AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
     steps:
       - uses: actions/download-artifact@v4

@@ -74,7 +74,7 @@ the first time on GitHub**.
 
 ## Releases
 
-Pushing a `v*` tag runs [`release.yml`](../.github/workflows/release.yml): x64 and ARM64 builds on Ubuntu 22.04
+Pushing a `v*` tag, or starting it by hand with a version (Actions → Release → Run workflow; it then creates the tag), runs [`release.yml`](../.github/workflows/release.yml): x64 and ARM64 builds on Ubuntu 22.04
 runners, the distro installs, then a GitHub release with every asset and `SHA256SUMS`. The AUR package is pushed
 when the repository has an `AUR_SSH_KEY` secret (an AUR account's SSH key); until then its PKGBUILD and .SRCINFO are
 a workflow artifact, ready to upload by hand.
