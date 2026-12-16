@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Floating Media Controller: the browser extension's icon (extension/icons/icon128.png in the main
+       repository), redrawn as SVG for the Linux icon theme. -->
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A1A1D"/>
+      <stop offset="1" stop-color="#151519"/>
+    </linearGradient>
+  </defs>
+  <rect x="2.5" y="2.5" width="123" height="123" rx="26" fill="url(#plate)" stroke="#434345" stroke-opacity="0.6"/>
+  <path d="M24 24.5 L41.5 33 L24 41.5 Z" fill="#60CDFF"/>
+  <rect x="53" y="29" width="50" height="8" rx="4" fill="#60CDFF"/>
+  <path d="M24 55.5 L41.5 64 L24 72.5 Z" fill="#A1A1AA"/>
+  <rect x="53" y="60" width="50" height="8" rx="4" fill="#A1A1AA"/>
+  <path d="M24 86.5 L41.5 95 L24 103.5 Z" fill="#A1A1AA"/>
+  <rect x="53" y="91" width="50" height="8" rx="4" fill="#A1A1AA"/>
+</svg>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sarthak_panda.FloatingMediaController</id>
+  <name>Floating Media Controller</name>
+  <summary>Every playing tab and app, in one floating widget</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <!-- No license has been chosen for the project yet: until one is, the code is all rights reserved. -->
+  <project_license>LicenseRef-proprietary</project_license>
+  <developer id="io.github.sarthak_panda">
+    <name>sarthak-panda</name>
+  </developer>
+  <description>
+    <p>
+      A small always-on-top widget that lists everything playing sound: browser tabs (through the companion
+      browser extension), media players and other apps. Play, pause, skip, seek and set the volume of each one
+      without switching windows.
+    </p>
+    <ul>
+      <li>Browser tabs in Chrome, Edge, Brave, Vivaldi, Chromium and Firefox, each with its own volume</li>
+      <li>Media players through MPRIS, and any app's sound through PulseAudio or PipeWire</li>
+      <li>Calls are shown with a volume only, and are never paused by "Pause all"</li>
+      <li>A global shortcut to show or hide it, seven themes, and a compact pill</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.sarthak_panda.FloatingMediaController.desktop</launchable>
+  <url type="homepage">https://github.com/sarthak-panda/FloatingMediaController-Linux</url>
+  <url type="bugtracker">https://github.com/sarthak-panda/FloatingMediaController-Linux/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The widget beside a playing browser tab, Spotify, a video player and a call</caption>
+      <image>https://raw.githubusercontent.com/sarthak-panda/FloatingMediaController-Linux/main/docs/phase3/windows-vs-linux.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>floating-media-controller</binary>
+  </provides>
+  <releases>
+    <release version="0.5.0" date="2026-12-16">
+      <description>
+        <p>First Linux packages: AppImage, deb, rpm, tarball and AUR.</p>
+      </description>
+    </release>
+  </releases>
+</component>

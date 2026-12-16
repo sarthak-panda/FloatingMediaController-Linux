@@ -58,9 +58,46 @@ internal static class XdgAutostart
         }
     }
 
-    /// <summary>The path that starts this app again: the AppImage when run from one, else this executable.</summary>
+    /// <summary>The command installed packages put on PATH (/usr/bin/floating-media-controller).</summary>
+    public const string CommandName = "floating-media-controller";
+
+    /// <summary>
+    /// What starts this app again: the AppImage when run from one; the plain command name when that is on PATH and
+    /// is this executable (deb, rpm, AUR: a link to /usr/lib/floating-media-controller); else this executable's path.
+    /// </summary>
     internal static string Executable() =>
-        Environment.GetEnvironmentVariable("APPIMAGE") is { Length: > 0 } appImage ? appImage : Environment.ProcessPath ?? "floating-media-controller";
+        Executable(Environment.GetEnvironmentVariable, Environment.ProcessPath);
+
+    internal static string Executable(Func<string, string?> env, string? processPath)
+    {
+        if (env("APPIMAGE") is { Length: > 0 } appImage)
+            return appImage;
+        if (processPath is null)
+            return CommandName;
+
+        foreach (var dir in (env("PATH") ?? string.Empty).Split(':', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (SameFile(Path.Combine(dir, CommandName), processPath))
+                return CommandName;
+        }
+
+        return processPath;
+    }
+
+    private static bool SameFile(string candidate, string path)
+    {
+        try
+        {
+            return File.Exists(candidate) && RealPath(candidate) == RealPath(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static string RealPath(string path) =>
+        new FileInfo(path).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? Path.GetFullPath(path);
 
     internal static string Entry(string executable) =>
         "[Desktop Entry]\n" +
@@ -68,7 +105,7 @@ internal static class XdgAutostart
         "Name=Floating Media Controller\n" +
         "Comment=Every playing tab and app, in one floating widget\n" +
         $"Exec={Quote(executable)}\n" +
-        "Icon=floating-media-controller\n" +
+        $"Icon={AppInfo.Id}\n" +
         "Terminal=false\n" +
         "X-GNOME-Autostart-enabled=true\n";
 

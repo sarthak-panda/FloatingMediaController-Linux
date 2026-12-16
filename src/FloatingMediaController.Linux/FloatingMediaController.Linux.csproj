@@ -12,7 +12,14 @@
     <IsAotCompatible>true</IsAotCompatible>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <Version>0.3.0</Version>
+    <Version>0.5.0</Version>
+    <!-- Release builds are NativeAOT (dotnet publish -r linux-x64 -p:PublishAot=true): see packaging/linux. -->
+    <!-- The vendored bridge serializes JsonElement payloads through Serialize<object>: see Core/AotSuppressions.cs. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- No ICU: its package name changes with every distro release (libicu72, libicu74…), so one deb or rpm could
+         not depend on it. The app reads the locale from the environment (DesktopEntries.Locale) and formats nothing
+         by culture. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />

@@ -2,7 +2,23 @@
 
 The Linux version of [Floating Media Controller](https://github.com/sarthak-panda/FloatingMediaController): one small always-on-top window to pause, skip and set the volume of each browser tab and app on its own.
 
-> **Status: early development (Phases 0–3 done).** The widget runs from source; there is nothing to download yet. The Windows app lives in the [main repository](https://github.com/sarthak-panda/FloatingMediaController).
+> **Status: early development (Phases 0–5 done).** Packages are built for each release tag (none has been tagged yet); the public beta (Phase 6) is next. The Windows app lives in the [main repository](https://github.com/sarthak-panda/FloatingMediaController).
+
+## Install
+
+From the [releases page](https://github.com/sarthak-panda/FloatingMediaController-Linux/releases), for x86-64 and ARM64. Any distro with glibc 2.34 or newer (Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9 and later):
+
+| Your system | Download | Install |
+|---|---|---|
+| Ubuntu, Debian, Linux Mint, Pop!_OS, elementary, Zorin | `floating-media-controller_VERSION-1_amd64.deb` | `sudo apt install ./floating-media-controller_*.deb` |
+| Fedora, openSUSE, RHEL / Rocky / Alma 9 | `floating-media-controller-VERSION-1.x86_64.rpm` | `sudo dnf install ./floating-media-controller-*.rpm` (openSUSE: `sudo zypper install --allow-unsigned-rpm ./…rpm`) |
+| Arch, Manjaro, EndeavourOS, CachyOS | AUR: `floating-media-controller-bin` | `yay -S floating-media-controller-bin` (or any AUR helper) |
+| Anything else, no install | `floating-media-controller-VERSION-x86_64.AppImage` | `chmod +x` it and run it |
+| By hand | `floating-media-controller-VERSION-linux-x64.tar.gz` | unpack, then `./install.sh` (into `~/.local`) or `sudo ./install.sh --system` |
+
+On ARM64 the files end in `_arm64.deb`, `.aarch64.rpm`, `-aarch64.AppImage` and `-linux-arm64.tar.gz`.
+
+Then start **Floating Media Controller** from your apps, add the [browser extension](#browser-extension), and turn on *Start on login* in its Settings. `SHA256SUMS` on each release lists every file's checksum.
 
 ## Browser extension
 
@@ -22,6 +38,7 @@ The extension's source, and how to load it unpacked, are in the main repository:
 - [Phase 1 notes](docs/phase1-notes.md): how code is shared with the main repository, and the extension compatibility test.
 - [Phase 2 notes](docs/phase2-notes.md): the Linux services (MPRIS, PulseAudio/PipeWire, matching, icons), how they are tested, and what was found.
 - [Phase 3 notes](docs/phase3-notes.md): the Avalonia UI, side by side with the Windows screenshots, and which options each desktop gets.
+- [Phase 5 notes](docs/phase5-notes.md): the release build (NativeAOT), the packages, what each was checked on, and how a release is made.
 - [Phase 4 notes](docs/phase4-notes.md): the global shortcut chain, compositor IPC and rules, KWin blur, HiDPI, and the headless desktop checks.
 
 | Phase | |
@@ -31,8 +48,8 @@ The extension's source, and how to load it unpacked, are in the main repository:
 | 2. Linux services (MPRIS, PulseAudio/PipeWire) | ✅ done |
 | 3. Avalonia UI | ✅ done |
 | 4. Desktop integration (positioning, shortcuts, tray, autostart) | ✅ done |
-| 5. Packaging (AppImage, deb, rpm, AUR) and CI | next |
-| 6. Public beta | |
+| 5. Packaging (AppImage, deb, rpm, AUR) and CI | ✅ done |
+| 6. Public beta | next |
 
 ![The Linux widget beside the Windows one](docs/phase3/windows-vs-linux.png)
 
@@ -66,11 +83,16 @@ tests/integration/session.sh dotnet test tests/FloatingMediaController.Linux.Int
 tests/integration/session.sh tests/ui/demo.sh /tmp/fmc-shots
 ```
 
+```bash
+packaging/linux/build.sh
+```
+
 1. The first runs the unit tests, including the main repository's bridge tests on Linux.
 2. The second checks that the code shared with the main repository matches the pinned commit.
 3. The third loads the real extension in headless Chromium against the Linux bridge (needs Node 18+).
 4. The fourth runs the MPRIS and audio services against a real, private D-Bus session and sound server. It needs `dbus-run-session`, `pactl`/`pacat` and PipeWire (pipewire-pulse, WirePlumber); set `FMC_AUDIO=pulseaudio` to use PulseAudio instead. It changes nothing outside its temporary session.
-5. The fifth runs the widget itself in the same kind of session, under Xvfb with openbox and picom, and takes screenshots of every theme, Settings and the pill (needs `Xvfb`, `xdpyinfo`, `openbox`, `picom`, `hsetroot`, `xdotool` and ImageMagick).
+5. The fifth runs the widget itself in the same kind of session, under Xvfb with openbox and picom, and takes screenshots of every theme, Settings and the pill (needs `Xvfb`, `xdpyinfo`, `openbox`, `picom`, `hsetroot`, `xdotool` and ImageMagick). `tests/ui/compositors.sh` and `tests/ui/shortcuts.sh` check the desktops and global shortcuts the same way ([Phase 4 notes](docs/phase4-notes.md)).
+6. The sixth builds the release packages into `dist/` (NativeAOT; needs `clang`, and nfpm and appimagetool from `eval "$(packaging/linux/tools.sh)"`). `tests/packaging/distros.sh dist` installs them in clean distro containers and starts the widget in each (needs Docker). See [packaging/linux](packaging/linux/README.md).
 
 Files under `Upstream/` folders come from the main repository and are never edited here: see [Phase 1 notes](docs/phase1-notes.md).
 

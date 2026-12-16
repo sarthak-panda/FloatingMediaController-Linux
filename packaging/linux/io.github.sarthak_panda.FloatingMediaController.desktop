@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=Floating Media Controller
+GenericName=Media Controller
+Comment=Every playing tab and app, in one floating widget
+Exec=floating-media-controller
+Icon=io.github.sarthak_panda.FloatingMediaController
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=media;music;video;volume;mixer;youtube;spotify;mpris;
+StartupNotify=false
+StartupWMClass=FloatingMediaController
+SingleMainWindow=true
+Actions=toggle;quit;
+
+[Desktop Action toggle]
+Name=Show or Hide the Widget
+Exec=floating-media-controller --toggle
+
+[Desktop Action quit]
+Name=Quit
+Exec=floating-media-controller --quit

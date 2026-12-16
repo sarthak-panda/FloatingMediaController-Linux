@@ -1,0 +1,136 @@
+name: Release
+
+# Push a tag like v0.5.0: builds x64 and arm64 on Ubuntu 22.04 (glibc 2.34 baseline), installs the x64 packages on
+# 8 distros, then publishes a GitHub release with every asset, and the AUR package when an AUR key is set up.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v0.5.0"
+        required: true
+
+env:
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: Build ${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: NativeAOT toolchain
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends clang zlib1g-dev
+      - name: Build
+        env:
+          FMC_MAX_GLIBC: "2.34"
+        run: |
+          eval "$(packaging/linux/tools.sh "$RUNNER_TEMP/tools")"
+          packaging/linux/build.sh --version "${TAG#v}" --arch ${{ matrix.arch }} --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.arch }}
+          path: dist
+
+  test:
+    name: Install on each distro
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-x64
+          path: dist
+      - name: AUR package
+        run: packaging/linux/aur/pkgbuild.sh dist "${TAG#v}" dist
+      - name: Install and start on each distro
+        timeout-minutes: 30
+        run: tests/packaging/distros.sh dist
+
+  publish:
+    name: GitHub release
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Checksums and AUR files
+        run: |
+          packaging/linux/aur/pkgbuild.sh dist "${TAG#v}" aur
+          cp aur/PKGBUILD dist/PKGBUILD
+          (cd dist && rm -f SHA256SUMS-* && sha256sum floating-media-controller* PKGBUILD >SHA256SUMS)
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Install: AppImage (any distro), .deb (Ubuntu, Debian, Mint, Pop!_OS), .rpm (Fedora, openSUSE, RHEL 9),
+          tarball (./install.sh), or the AUR package floating-media-controller-bin. Needs glibc 2.34 or newer.
+          The browser extension is the main repository's: https://github.com/sarthak-panda/FloatingMediaController"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG (Linux)" --notes "$notes"
+          gh release upload "$TAG" dist/* --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aur
+          path: aur
+          include-hidden-files: true
+
+  aur:
+    name: AUR package
+    needs: publish
+    runs-on: ubuntu-latest
+    # Set up once: an AUR account owning floating-media-controller-bin, and its SSH private key as the
+    # repository secret AUR_SSH_KEY. Without the secret this job does nothing.
+    env:
+      AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aur
+          path: aur
+      - name: Push to the AUR
+        if: env.AUR_SSH_KEY != ''
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$AUR_SSH_KEY" >~/.ssh/aur && chmod 600 ~/.ssh/aur
+          ssh-keyscan -t ed25519 aur.archlinux.org >>~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur"
+          git clone ssh://aur@aur.archlinux.org/floating-media-controller-bin.git aur-repo
+          cp aur/PKGBUILD aur/.SRCINFO aur-repo/
+          cd aur-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO
+          git diff --cached --quiet || { git commit -m "Update to ${TAG#v}" && git push origin HEAD:master; }
+      - name: No AUR key
+        if: env.AUR_SSH_KEY == ''
+        run: |
+          echo "AUR_SSH_KEY is not set: the PKGBUILD and .SRCINFO are in this run's 'aur' artifact."

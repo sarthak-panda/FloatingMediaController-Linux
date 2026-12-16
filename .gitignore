@@ -8,3 +8,7 @@ publish/
 # Crash dumps from compositor test runs
 core
 core.[0-9]*
+
+# Release builds (packaging/linux/build.sh) and their tools (packaging/linux/tools.sh)
+/dist/
+/.tools/

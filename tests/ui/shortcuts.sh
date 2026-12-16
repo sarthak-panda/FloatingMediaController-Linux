@@ -11,11 +11,12 @@
 #    full Plasma session; that part is checked by hand.)
 #
 # Needs: Xvfb, openbox, xdotool, gdbus, dotnet; for 2, xdg-desktop-portal and xdg-desktop-portal-kde.
+# FMC_APP=/path/to/binary tests a published build (NativeAOT, AppImage) in place of the Release build.
 set -euo pipefail
 export AVALONIA_TELEMETRY_OPTOUT=1
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-dotnet build "$root/src/FloatingMediaController.Linux" -c Release -v q -nologo >/dev/null
-app="$root/src/FloatingMediaController.Linux/bin/Release/net10.0/FloatingMediaController.Linux"
+[ -n "${FMC_APP:-}" ] || dotnet build "$root/src/FloatingMediaController.Linux" -c Release -v q -nologo >/dev/null
+app="${FMC_APP:-$root/src/FloatingMediaController.Linux/bin/Release/net10.0/FloatingMediaController.Linux}"
 log="$XDG_STATE_HOME/FloatingMediaController/app.log"
 failures=0
 

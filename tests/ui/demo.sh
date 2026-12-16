@@ -13,6 +13,7 @@
 #
 # Needs: Xvfb, xdpyinfo, openbox, picom, hsetroot, xdotool, ImageMagick (import, convert), pacat, python3, dotnet.
 # FMC_DEMO_SCALE (default 2), FMC_DEMO_KEEP=1 leaves the last widget running for a manual look.
+# FMC_APP=/path/to/binary tests a published build (NativeAOT, AppImage) in place of the Release build.
 set -euo pipefail
 export AVALONIA_TELEMETRY_OPTOUT=1
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -25,9 +26,9 @@ work="$(mktemp -d)"
 export XDG_DATA_HOME="$work/data" XDG_DATA_DIRS="$work/data:/usr/share"
 mkdir -p "$XDG_DATA_HOME/applications"
 
-dotnet build "$root/src/FloatingMediaController.Linux" -c Release -v q -nologo >/dev/null
+[ -n "${FMC_APP:-}" ] || dotnet build "$root/src/FloatingMediaController.Linux" -c Release -v q -nologo >/dev/null
 dotnet build "$root/tests/FakeMprisPlayer" -c Release -v q -nologo >/dev/null
-app="$root/src/FloatingMediaController.Linux/bin/Release/net10.0/FloatingMediaController.Linux"
+app="${FMC_APP:-$root/src/FloatingMediaController.Linux/bin/Release/net10.0/FloatingMediaController.Linux}"
 fake="$root/tests/FakeMprisPlayer/bin/Release/net10.0/FakeMprisPlayer"
 
 # .desktop entries, so the players get their names' icons, as Windows shows the apps' own icons.
@@ -146,6 +147,13 @@ EOF
     import -window root "$out/pill-$theme.png"
     eval "$(xdotool getwindowgeometry --shell "$win")"
     convert "$out/pill-$theme.png" -crop "${WIDTH}x${HEIGHT}+${X}+${Y}" +repage "$out/pill-widget-$theme.png"
+    # A command back to the extension: the widget menu's "Refresh the list" (second item; the menu opens at the
+    # pointer) sends requestSnapshot, checked below. This is the bridge's send path, which NativeAOT builds
+    # must keep working (src/FloatingMediaController.Linux.Core/AotSuppressions.cs).
+    xdotool mousemove $((X + WIDTH / 2)) $((Y + HEIGHT / 2)) click 3
+    sleep 1
+    xdotool mousemove_relative $(px 70) $(px 45) click 1
+    sleep 1
     xdotool mousemove 5 5 # off the widget, so no hover or tooltip shows in the next themes
   fi
 
@@ -165,5 +173,6 @@ cp "$XDG_STATE_HOME/FloatingMediaController/app.log" "$out/app.log" 2>/dev/null 
 log="$out/app.log"
 grep -q "MPRIS players: .*spotify.*totem" "$log" || { echo "the MPRIS players never reached the widget" >&2; exit 1; }
 grep -q "Browser extension connected" "$log" || { echo "the extension never connected" >&2; exit 1; }
+grep -q '"requestSnapshot"' "$out/extension-${themes[0]}.log" || { echo "the extension never got a command from the widget" >&2; exit 1; }
 [ "$(grep -c '\[INFO\] Exited' "$log")" -eq ${#themes[@]} ] || { echo "the widget did not exit cleanly every time" >&2; exit 1; }
 echo "screenshots in $out"

@@ -10,11 +10,12 @@
 # kwinx11: kwin_x11 on Xvfb with its blur effect: acrylic glass and the blur region.
 # sway:   sway on the headless wlroots backend, with XWayland (placement through Sway's IPC).
 # A desktop whose compositor is not installed is skipped. Each writes OUT_DIR/NAME.png and NAME.log.
+# FMC_APP=/path/to/binary tests a published build (NativeAOT, AppImage) in place of the Release build.
 set -uo pipefail
 export AVALONIA_TELEMETRY_OPTOUT=1
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-app="$root/src/FloatingMediaController.Linux/bin/Release/net10.0/FloatingMediaController.Linux"
+app="${FMC_APP:-$root/src/FloatingMediaController.Linux/bin/Release/net10.0/FloatingMediaController.Linux}"
 X=1200 Y=80
 
 # ---------------------------------------------------------------- inside a desktop: start, look, quit
@@ -73,7 +74,7 @@ fi
 
 out="$(mkdir -p "$1" && cd "$1" && pwd)"; shift
 desktops=("$@"); [ ${#desktops[@]} -gt 0 ] || desktops=(x11 mutter kwin kwinx11 sway)
-dotnet build "$root/src/FloatingMediaController.Linux" -c Release -v q -nologo >/dev/null || exit 1
+[ -n "${FMC_APP:-}" ] || dotnet build "$root/src/FloatingMediaController.Linux" -c Release -v q -nologo >/dev/null || exit 1
 for tool in xdotool xprop xwininfo xterm; do command -v $tool >/dev/null || { echo "needs $tool"; exit 1; }; done
 
 failed=0

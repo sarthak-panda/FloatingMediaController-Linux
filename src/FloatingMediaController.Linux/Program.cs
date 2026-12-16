@@ -10,13 +10,13 @@ internal static class Program
         """
         Floating Media Controller: every playing tab and app, in one floating widget.
 
-        Usage: FloatingMediaController.Linux [command]
+        Usage: floating-media-controller [command]
 
           (none)      start the widget, or show the running one
           --show      show the running widget (start it if it is not running)
-          --toggle    what the global shortcut does on Windows: minimize the widget when it is on screen,
-                      bring it back when it is hidden, make it glow when it is collapsed to its pill.
-                      Bind this to a key in your desktop's keyboard settings.
+          --toggle    what the global shortcut does: minimize the widget when it is on screen, bring it
+                      back when it is hidden, make it glow when it is collapsed to its pill. Bind it to a
+                      key where the desktop does not let the app set its own shortcut (Settings says).
           --quit      quit the running widget
           --version   print the version
         """;

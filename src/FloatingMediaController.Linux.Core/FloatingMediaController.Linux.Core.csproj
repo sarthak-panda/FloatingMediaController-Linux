@@ -10,9 +10,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- BrowserBridgeServer.Send(object) serializes with reflection, which NativeAOT disables by default.
-         Kept visible until upstream takes typed commands (see docs/phase1-notes.md). -->
-    <WarningsNotAsErrors>IL2026;IL3050</WarningsNotAsErrors>
+    <!-- BrowserBridgeServer.Send(object) (vendored) is suppressed in AotSuppressions.cs, with the reason. -->
   </PropertyGroup>
   <ItemGroup>
     <!-- The version Avalonia 12.2 is built against: one copy in the app, no binary mismatch. -->

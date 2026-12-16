@@ -154,3 +154,37 @@ jobs:
         with:
           name: desktops
           path: ${{ runner.temp }}/desktops
+
+  packages:
+    name: Packages (AppImage, deb, rpm, tarball, AUR) on 8 distros
+    # The release build (packaging/linux/build.sh) on the oldest supported build host, so the binary needs no
+    # glibc newer than 2.34; then each package installed in clean containers and started (tests/packaging).
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: NativeAOT toolchain and package checkers
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends clang zlib1g-dev desktop-file-utils appstream
+      - name: Metadata
+        run: |
+          desktop-file-validate packaging/linux/*.desktop
+          appstreamcli validate --no-net packaging/linux/*.metainfo.xml
+      - name: Build
+        env:
+          FMC_MAX_GLIBC: "2.34"
+        run: |
+          eval "$(packaging/linux/tools.sh "$RUNNER_TEMP/tools")"
+          packaging/linux/build.sh --out dist
+          version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/FloatingMediaController.Linux/FloatingMediaController.Linux.csproj)"
+          packaging/linux/aur/pkgbuild.sh dist "$version" dist
+      - name: Install and start on each distro
+        timeout-minutes: 30
+        run: tests/packaging/distros.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist

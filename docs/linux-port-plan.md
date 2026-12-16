@@ -218,7 +218,7 @@ HiDPI: ✓ 1×, 1.5×, 2× through `Xft.dpi`. Mixed-DPI multi-monitor ◻.
 | 2 | **Linux services** ✅ *done* | `MprisMediaSource` (one player per connection) and `PulseAudioMixer` (event-driven, reconnecting); matching; `.desktop` and icon-theme lookup; XDG paths; single instance + `--toggle`. Integration tests on PipeWire and PulseAudio. See [phase2-notes.md](phase2-notes.md) | — | ✅ |
 | 3 | **Avalonia UI** ✅ *done* | Port the ViewModels; styles + the 7 themes, main window, pill, settings; subset icon font; capability-driven options. See [phase3-notes.md](phase3-notes.md) | — | ✅ |
 | 4 | **Desktop integration** ✅ *done* | `WindowPlacement` (EWMH + Sway/Hyprland/niri IPC), shortcut chain, tray detection, autostart, no-compositor fallback, HiDPI; the remaining checks from the findings page on real machines. See [phase4-notes.md](phase4-notes.md) | Every row of §6.2 marked ✓ — done headlessly; the ◻ cells go to the beta testers (Phase 6) | ✅ |
-| 5 | **Packaging and CI** | NativeAOT release assets (§8), docs | A `v*` tag produces AppImage, tar.gz, deb, rpm and AUR | 1–2 wks |
+| 5 | **Packaging and CI** ✅ *done* | NativeAOT release assets (§8), docs. See [phase5-notes.md](phase5-notes.md) | A `v*` tag produces AppImage, tar.gz, deb, rpm and AUR | ✅ |
 | 6 | **Public beta** | "Linux (beta)" release; the main repository's README gets one line linking here (a small PR, whenever wanted) | Two weeks with no blocking issues on Ubuntu, Fedora, Arch + KDE and Arch + Hyprland | 2+ wks |
 | 7 | Optional | Flatpak/Flathub, native Wayland layer-shell mode, PipeWire backend | — | — |
 
@@ -231,7 +231,7 @@ HiDPI: ✓ 1×, 1.5×, 2× through `Xft.dpi`. Mixed-DPI multi-monitor ◻.
 ### Binary
 
 - `dotnet publish -r linux-x64` and `-r linux-arm64`, **self-contained**. Try **NativeAOT** (Avalonia supports it; `Tmds.DBus.Protocol` is AOT-friendly; the libpulse P/Invoke uses `LibraryImport`). NativeAOT means fast start, a small download and likely lower RAM than the WPF build.
-- Runtime dependencies: `libpulse0`, `libX11`, `libICE`, `libSM`, `libfontconfig`, `libXrandr`, `libXi`, a D-Bus session bus. All of these are on any desktop install.
+- Runtime dependencies: `libpulse0`, `libX11`, `libxcb`, `libICE`, `libSM`, `libXcursor`, `libXext`, `libXfixes`, `libXi`, `libXrandr`, `libfontconfig`, a D-Bus session bus. All of these are on any desktop install. **Done in Phase 5:** NativeAOT with invariant globalization (no ICU), built on Ubuntu 22.04 so it needs glibc 2.34 at most ([phase5-notes.md](phase5-notes.md)).
 
 ### Release assets
 

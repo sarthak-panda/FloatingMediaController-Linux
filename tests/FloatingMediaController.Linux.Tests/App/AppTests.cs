@@ -64,6 +64,41 @@ public class XdgAutostartTests
     public void Quote_FollowsTheDesktopEntrySpec(string path, string expected) => Assert.Equal(expected, XdgAutostart.Quote(path));
 
     [Fact]
+    public void Executable_IsTheAppImage_WhenRunFromOne()
+    {
+        var env = new Dictionary<string, string?> { ["APPIMAGE"] = "/home/me/fmc.AppImage", ["PATH"] = "/usr/bin" };
+        Assert.Equal("/home/me/fmc.AppImage", XdgAutostart.Executable(k => env.GetValueOrDefault(k), "/tmp/.mount_x/usr/bin/app"));
+    }
+
+    [Fact]
+    public void Executable_IsTheCommandName_WhenPathLinksToThisBinary()
+    {
+        // As the deb, rpm and AUR packages install it: /usr/bin/floating-media-controller → ../lib/…/floating-media-controller.
+        using var dir = new TempDir();
+        var binary = dir.Touch("lib/floating-media-controller/floating-media-controller");
+        Directory.CreateDirectory(Path.Combine(dir.Path, "bin"));
+        File.CreateSymbolicLink(Path.Combine(dir.Path, "bin", XdgAutostart.CommandName), "../lib/floating-media-controller/floating-media-controller");
+        var env = new Dictionary<string, string?> { ["PATH"] = "/nonexistent:" + Path.Combine(dir.Path, "bin") };
+
+        Assert.Equal(XdgAutostart.CommandName, XdgAutostart.Executable(k => env.GetValueOrDefault(k), binary));
+    }
+
+    [Fact]
+    public void Executable_IsThePath_WhenTheCommandOnPathIsAnotherBinary()
+    {
+        using var dir = new TempDir();
+        var binary = dir.Touch("unpacked/floating-media-controller");
+        dir.Touch("bin/" + XdgAutostart.CommandName); // an installed package, while running an unpacked tarball
+        var env = new Dictionary<string, string?> { ["PATH"] = Path.Combine(dir.Path, "bin") };
+
+        Assert.Equal(binary, XdgAutostart.Executable(k => env.GetValueOrDefault(k), binary));
+    }
+
+    [Fact]
+    public void Entry_UsesTheInstalledIcon() =>
+        Assert.Contains("Icon=io.github.sarthak_panda.FloatingMediaController\n", XdgAutostart.Entry("x"));
+
+    [Fact]
     public void SetEnabled_WritesAndRemovesTheEntry()
     {
         using var dir = new TempDir();
