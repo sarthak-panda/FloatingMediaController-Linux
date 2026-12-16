@@ -1,0 +1,144 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FloatingMediaController.ViewModels"
+        xmlns:infra="using:FloatingMediaController.Infrastructure"
+        x:Class="FloatingMediaController.Views.SettingsWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Floating Media Controller settings"
+        WindowDecorations="None"
+        CanResize="False"
+        ShowInTaskbar="False"
+        Topmost="True"
+        SizeToContent="Height"
+        Width="356"
+        WindowStartupLocation="Manual"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        UseLayoutRounding="True"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="12"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+  <!-- Port of SettingsWindow.xaml from the main repository. Options the desktop cannot honour are hidden
+       (PlatformCapabilities); the global shortcut section shows the command to bind instead (Phase 4 adds
+       registering it through the portal or XGrabKey where the desktop allows). -->
+
+  <Grid Name="RootGrid" Margin="10">
+    <Border Name="Plate" CornerRadius="12" Background="{DynamicResource MenuBrush}" BoxShadow="0 3 18 0 #73000000" />
+
+    <Border Name="Frame" CornerRadius="12" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" Padding="16,8,16,14"
+            Background="Transparent">
+      <DockPanel>
+       <StackPanel DockPanel.Dock="Top">
+        <!-- Header -->
+        <DockPanel Margin="0,0,-8,4" Background="Transparent">
+          <Button Name="CloseButton" DockPanel.Dock="Right" Theme="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="13"
+                  ToolTip.Tip="Close" AutomationProperties.Name="Close" />
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="Settings" FontWeight="SemiBold" FontSize="13" Margin="8,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+        </DockPanel>
+        <Border Height="1" Background="{DynamicResource DividerBrush}" />
+       </StackPanel>
+
+       <!-- The Linux settings run longer than the Windows ones (the shortcut command), so on a short screen
+            the window is capped to the working area (PlaceNear) and the options scroll under the header. -->
+       <ScrollViewer Theme="{StaticResource OverlayScrollViewer}" Margin="-4,0,-12,0">
+       <StackPanel Margin="4,0,12,0">
+        <!-- ===================== Appearance ===================== -->
+        <TextBlock Classes="SectionHeader" Text="APPEARANCE" />
+
+        <DockPanel Margin="0,2,0,6">
+          <TextBlock DockPanel.Dock="Right" Text="{Binding SelectedTheme.Name}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+          <TextBlock Text="Colour theme" VerticalAlignment="Center" />
+        </DockPanel>
+        <ItemsControl Name="ThemeList" ItemsSource="{Binding Themes}" Margin="-2,0,0,6" AutomationProperties.Name="Colour themes">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="infra:ThemeDefinition">
+              <RadioButton Classes="swatch" Theme="{StaticResource ThemeSwatch}" GroupName="Theme" ToolTip.Tip="{Binding Name}"
+                           AutomationProperties.Name="{Binding Name}">
+                <Grid>
+                  <Ellipse Width="22" Height="22" Fill="{Binding PanelSwatch}" Stroke="{DynamicResource PanelBorderBrush}" StrokeThickness="1" />
+                  <Ellipse Width="10" Height="10" Fill="{Binding AccentSwatch}" />
+                </Grid>
+              </RadioButton>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <DockPanel Margin="0,4,0,2">
+          <TextBlock DockPanel.Dock="Right" Width="38" TextAlignment="Right" Text="{Binding OpacityText}"
+                     Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+          <TextBlock Text="Opacity" Width="64" VerticalAlignment="Center" />
+          <Slider Theme="{StaticResource VolumeSlider}" Minimum="0.3" Maximum="1" SmallChange="0.05" LargeChange="0.1"
+                  Value="{Binding WidgetOpacity, Mode=TwoWay}" VerticalAlignment="Center" Margin="4,0,0,0"
+                  AutomationProperties.Name="Opacity" />
+        </DockPanel>
+
+        <CheckBox Theme="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowThumbnails, Mode=TwoWay}" Margin="0,8,0,0"
+                  AutomationProperties.Name="Show artwork">
+          <TextBlock Text="Show artwork (album art, video thumbnails)" TextWrapping="Wrap" />
+        </CheckBox>
+        <TextBlock Classes="HintText" Margin="0,0,46,4"
+                   Text="Off: each row shows who is playing instead: the website's icon for a browser tab, the app's own icon otherwise." />
+
+        <!-- ===================== Sources ===================== -->
+        <TextBlock Classes="SectionHeader" Text="SOURCES" />
+        <CheckBox Theme="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowOtherApps, Mode=TwoWay}"
+                  AutomationProperties.Name="Show other apps playing sound">
+          <TextBlock Text="Show other apps while they play sound" TextWrapping="Wrap" />
+        </CheckBox>
+        <TextBlock Classes="HintText" Margin="0,0,46,0"
+                   Text="Virtual machines, Teams, Zoom and Discord calls, games… Volume and mute only; calls are never paused or muted by Pause all / Mute all." />
+
+        <!-- ===================== Window ===================== -->
+        <TextBlock Classes="SectionHeader" Text="WINDOW" />
+        <CheckBox Theme="{StaticResource ToggleSwitch}" IsChecked="{Binding IsPinned, Mode=TwoWay}" Content="Always on top"
+                  AutomationProperties.Name="Always on top" />
+        <CheckBox Theme="{StaticResource ToggleSwitch}" IsChecked="{Binding StartOnLogin, Mode=TwoWay}" Content="Start on login"
+                  AutomationProperties.Name="Start on login" IsVisible="{Binding CanAutostart}" />
+        <StackPanel IsVisible="{Binding HasTray}">
+          <CheckBox Theme="{StaticResource ToggleSwitch}" IsChecked="{Binding CloseToTray, Mode=TwoWay}"
+                    AutomationProperties.Name="Close button hides to the tray">
+            <TextBlock Text="Close button hides to the tray" TextWrapping="Wrap" />
+          </CheckBox>
+          <TextBlock Classes="HintText" Margin="0,0,46,0"
+                     Text="Off: the close button exits the app." />
+        </StackPanel>
+        <TextBlock Classes="HintText" Margin="0,2,0,0" IsVisible="{Binding !HasTray}"
+                   Text="Your desktop shows no tray icons, so the close button exits. Start the app again, or run the shortcut command below, to bring it back." />
+
+        <!-- ===================== Global shortcut ===================== -->
+        <TextBlock Classes="SectionHeader" Text="GLOBAL SHORTCUT" />
+        <TextBlock Classes="HintText" Margin="0,0,0,6"
+                   Text="Your desktop doesn't let apps set shortcuts. Bind this command to a key instead:" />
+        <DockPanel>
+          <Button Name="CopyButton" DockPanel.Dock="Right" VerticalAlignment="Top" Theme="{StaticResource TextButton}" AutomationProperties.Name="Copy the command">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,5,0" />
+              <TextBlock Name="CopyLabel" Text="Copy" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource PanelBorderBrush}" Padding="8,4"
+                  Background="{DynamicResource RowHoverBrush}">
+            <SelectableTextBlock Text="{Binding ToggleCommand}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                 AutomationProperties.Name="Shortcut command" />
+          </Border>
+        </DockPanel>
+        <SelectableTextBlock Classes="HintText" Margin="0,5,0,0" Text="{Binding ShortcutHint}" FontSize="11"
+                             Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+        <TextBlock Classes="HintText" Margin="0,4,0,0"
+                   Text="Widget on screen: minimise it. Minimised or hidden: bring it back. Collapsed to its pill: make it glow, so you can find it." />
+
+        <TextBlock Classes="HintText" Margin="0,14,0,0" FontStyle="Italic" Text="Changes are saved straight away." />
+       </StackPanel>
+       </ScrollViewer>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

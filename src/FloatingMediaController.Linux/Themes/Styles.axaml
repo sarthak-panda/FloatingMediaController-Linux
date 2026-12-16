@@ -1,0 +1,39 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- The implicit styles of the main repository's Themes/Styles.xaml (tool tips, text styles). -->
+  <Style Selector="ToolTip">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="Background" Value="{DynamicResource MenuBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="MaxWidth" Value="320" />
+  </Style>
+
+  <!-- Selawik's semibold file names its family "Selawik Semibold" (the typographic family is only in name
+       IDs 16/17), so asking "Selawik" for SemiBold would get Regular with synthetic bold, heavier than Segoe
+       UI Semibold on Windows. Semibold text uses that family by name instead. -->
+  <Style Selector="TextBlock[FontWeight=SemiBold]">
+    <Setter Property="FontFamily" Value="{StaticResource UiFontSemibold}" />
+  </Style>
+
+  <Style Selector="TextBlock.SectionHeader">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="Margin" Value="0,12,0,4" />
+  </Style>
+
+  <Style Selector="TextBlock.HintText">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="TextBlock.Icon">
+    <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+  </Style>
+</Styles>

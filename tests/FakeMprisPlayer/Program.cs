@@ -4,6 +4,10 @@
 //
 // It prints {"ready":pid} when both names are owned, then a JSON line for every command it receives
 // ({"call":"Pause"}). Lines on stdin script it: "quit", "status Paused" (a change made in the player itself).
+//
+// For demos and screenshots (tests/ui), the defaults can be replaced with environment variables:
+// FMC_FAKE_IDENTITY, FMC_FAKE_DESKTOP, FMC_FAKE_TITLE, FMC_FAKE_ARTIST, FMC_FAKE_ART (an image file),
+// FMC_FAKE_LENGTH and FMC_FAKE_POSITION (seconds), FMC_FAKE_STATUS (Playing, Paused), FMC_FAKE_CAN_PREVIOUS=1.
 using System.Diagnostics;
 using Tmds.DBus.Protocol;
 
@@ -35,13 +39,22 @@ internal sealed class FakePlayer : IPathMethodHandler, IDisposable
     private readonly DBusConnection _bus = new(DBusAddress.Session!);
     private readonly string _art = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"fmc-fake-art-{Environment.ProcessId}.png");
     private Process? _pacat;
-    private string _status = "Playing";
+    private static readonly bool CanAlwaysGoPrevious = Environment.GetEnvironmentVariable("FMC_FAKE_CAN_PREVIOUS") == "1";
+    private static readonly long LengthUs = (long)(Seconds("FMC_FAKE_LENGTH") ?? 120) * 1_000_000;
+    private string _status = Environment.GetEnvironmentVariable("FMC_FAKE_STATUS") ?? "Playing";
     private int _track = 1;
-    private long _positionUs;
+    private long _positionUs = (long)(Seconds("FMC_FAKE_POSITION") ?? 0) * 1_000_000;
     private DateTime _since = DateTime.UtcNow;
     private volatile bool _stop;
 
     public FakePlayer(string name) => _name = name;
+
+    private static double? Seconds(string variable) =>
+        double.TryParse(Environment.GetEnvironmentVariable(variable), System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : null;
+
+    // Set but empty counts as set (an artist of "" is a track without an artist).
+    private static string Env(string variable, string fallback) =>
+        Environment.GetEnvironmentVariable(variable) ?? fallback;
 
     public string Path => "/org/mpris/MediaPlayer2";
 
@@ -49,7 +62,10 @@ internal sealed class FakePlayer : IPathMethodHandler, IDisposable
 
     public async Task StartAsync()
     {
-        File.WriteAllBytes(_art, Convert.FromBase64String(
+        if (Environment.GetEnvironmentVariable("FMC_FAKE_ART") is { Length: > 0 } art)
+            File.Copy(art, _art, overwrite: true);
+        else
+            File.WriteAllBytes(_art, Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="));
         StartAudio();
         await _bus.ConnectAsync();
@@ -113,9 +129,9 @@ internal sealed class FakePlayer : IPathMethodHandler, IDisposable
         var md = new Dict<string, VariantValue>
         {
             { "mpris:trackid", VariantValue.ObjectPath(new ObjectPath($"/org/fmc/track/{_track}")) },
-            { "xesam:title", VariantValue.String($"Track {_track}") },
-            { "xesam:artist", VariantValue.Array(new[] { "FMC Tests" }) },
-            { "mpris:length", VariantValue.Int64(120_000_000) },
+            { "xesam:title", VariantValue.String(_track == 1 ? Env("FMC_FAKE_TITLE", "Track 1") : $"Track {_track}") },
+            { "xesam:artist", VariantValue.Array(Env("FMC_FAKE_ARTIST", "FMC Tests") is { Length: > 0 } artist ? new[] { artist } : Array.Empty<string>()) },
+            { "mpris:length", VariantValue.Int64(LengthUs) },
             { "mpris:artUrl", VariantValue.String(new Uri(_art).AbsoluteUri) },
         };
         return md;
@@ -128,8 +144,8 @@ internal sealed class FakePlayer : IPathMethodHandler, IDisposable
             return iface == Root
                 ? new Dictionary<string, VariantValue>
                 {
-                    ["Identity"] = VariantValue.String("Fake Player"),
-                    ["DesktopEntry"] = VariantValue.String("fmc-fake-player"),
+                    ["Identity"] = VariantValue.String(Env("FMC_FAKE_IDENTITY", "Fake Player")),
+                    ["DesktopEntry"] = VariantValue.String(Env("FMC_FAKE_DESKTOP", "fmc-fake-player")),
                     ["CanQuit"] = VariantValue.Bool(false),
                     ["CanRaise"] = VariantValue.Bool(false),
                     ["HasTrackList"] = VariantValue.Bool(false),
@@ -143,7 +159,7 @@ internal sealed class FakePlayer : IPathMethodHandler, IDisposable
                     ["CanPlay"] = VariantValue.Bool(true),
                     ["CanPause"] = VariantValue.Bool(true),
                     ["CanGoNext"] = VariantValue.Bool(_track < 3),
-                    ["CanGoPrevious"] = VariantValue.Bool(_track > 1),
+                    ["CanGoPrevious"] = VariantValue.Bool(_track > 1 || CanAlwaysGoPrevious),
                     ["CanSeek"] = VariantValue.Bool(true),
                     ["CanControl"] = VariantValue.Bool(true),
                 };
@@ -221,20 +237,20 @@ internal sealed class FakePlayer : IPathMethodHandler, IDisposable
                     _since = DateTime.UtcNow;
                 }
 
-                EmitChanged(("Metadata", Metadata()), ("CanGoNext", VariantValue.Bool(_track < 3)), ("CanGoPrevious", VariantValue.Bool(_track > 1)));
+                EmitChanged(("Metadata", Metadata()), ("CanGoNext", VariantValue.Bool(_track < 3)), ("CanGoPrevious", VariantValue.Bool(_track > 1 || CanAlwaysGoPrevious)));
                 break;
             case "SetPosition":
             {
                 var reader = request.GetBodyReader();
                 var track = reader.ReadObjectPathAsString();
                 var position = reader.ReadInt64();
-                if (track == $"/org/fmc/track/{_track}" && position >= 0 && position <= 120_000_000)
+                if (track == $"/org/fmc/track/{_track}" && position >= 0 && position <= LengthUs)
                     Seeked(position);
                 break;
             }
 
             case "Seek":
-                Seeked(Math.Clamp(CurrentPosition() + request.GetBodyReader().ReadInt64(), 0, 120_000_000));
+                Seeked(Math.Clamp(CurrentPosition() + request.GetBodyReader().ReadInt64(), 0, LengthUs));
                 break;
             default:
                 context.ReplyUnknownMethodError();

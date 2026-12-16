@@ -88,7 +88,7 @@ FloatingMediaController-Linux/
     Services/                        MprisMediaSource, PulseAudioMixer, StreamMatcher, Artwork
     Platform/                        XdgPaths, ProcFs, LinuxNames, DesktopEntries, IconTheme, SingleInstance
     Interop/                         LibPulse (libpulse.so.0), LibC (statx)
-  src/FloatingMediaController.Linux/ (Phase 3+)   the Avalonia app, referencing Core
+  src/FloatingMediaController.Linux/ (Phase 3)   the Avalonia app, referencing Core
     Platform/DesktopEnvironment.cs, WindowPlacement.cs (EWMH + compositor IPC),
              GlobalShortcuts.cs, Tray.cs, XdgAutostart.cs, X11.cs
     ViewModels/                      ported from the main repository, WPF types replaced
@@ -211,7 +211,7 @@ Unit-test this with fixture data captured from real systems, like the existing O
 | 0 | **Risk spike** ✅ *done* | Avalonia window on X11, GNOME, KDE and Sway; MPRIS + libpulse probe; tray; footprint. See [phase0-findings.md](phase0-findings.md) | — | ✅ |
 | 1 | **Repository and shared code** ✅ *done* | Vendor the platform-neutral files from the main repository (`shared/upstream.json`, sync script, drift check). Port the bridge stress tests and unit tests that cover the vendored code, so they run on Linux. Extension compatibility test. See [phase1-notes.md](phase1-notes.md) | — | ✅ |
 | 2 | **Linux services** ✅ *done* | `MprisMediaSource` (one player per connection) and `PulseAudioMixer` (event-driven, reconnecting); matching; `.desktop` and icon-theme lookup; XDG paths; single instance + `--toggle`. Integration tests on PipeWire and PulseAudio. See [phase2-notes.md](phase2-notes.md) | — | ✅ |
-| 3 | **Avalonia UI** | Port the ViewModels; styles + the 7 themes, main window, pill, settings; subset icon font; capability-driven options | Side by side with the Windows screenshots | 2–3 wks |
+| 3 | **Avalonia UI** ✅ *done* | Port the ViewModels; styles + the 7 themes, main window, pill, settings; subset icon font; capability-driven options. See [phase3-notes.md](phase3-notes.md) | — | ✅ |
 | 4 | **Desktop integration** | `WindowPlacement` (EWMH + Sway/Hyprland/niri IPC), shortcut chain, tray detection, autostart, no-compositor fallback, HiDPI; the remaining checks from the findings page on real machines | Every row of §6.2 marked ✓ | 2 wks |
 | 5 | **Packaging and CI** | NativeAOT release assets (§8), docs | A `v*` tag produces AppImage, tar.gz, deb, rpm and AUR | 1–2 wks |
 | 6 | **Public beta** | "Linux (beta)" release; the main repository's README gets one line linking here (a small PR, whenever wanted) | Two weeks with no blocking issues on Ubuntu, Fedora, Arch + KDE and Arch + Hyprland | 2+ wks |
@@ -262,7 +262,7 @@ Browsers to test with the extension: Chrome (.deb/.rpm), Chromium, Firefox (Ubun
 ## 9. CI (`.github/workflows/ci.yml` in this repository)
 
 - **Build and unit tests** on `ubuntu-latest`, including the vendored bridge tests, plus the **upstream drift check** (`scripts/sync-upstream.py --check`). *(In place since Phase 1.)*
-- **Headless integration** *(in place since Phase 2)*: `tests/integration/session.sh` (`dbus-run-session` + PipeWire or PulseAudio with null sinks) and a scripted MPRIS player whose child plays through `pacat`; list, control, volume, mute, move and reconnect checks, on both sound servers. Window checks under Xvfb + Openbox + picom and headless Sway (Mutter where the runner allows it) come with the UI.
+- **Headless integration** *(in place since Phase 2)*: `tests/integration/session.sh` (`dbus-run-session` + PipeWire or PulseAudio with null sinks) and a scripted MPRIS player whose child plays through `pacat`; list, control, volume, mute, move and reconnect checks, on both sound servers. *Phase 3:* the real widget under Xvfb + Openbox + picom against scripted sources, all themes, Settings and the pill (`tests/ui/demo.sh`, screenshots kept as an artifact). Headless Sway and Mutter come with Phase 4.
 - **Extension compatibility** *(in place since Phase 1)*: fetch the main repository's `extension/` at the pinned commit (must pass) and at `main` (warning only, and weekly), load it in headless Chromium, play a test page, and assert that the Linux bridge lists the tab and that play, pause, volume, mute and seek work.
 - **Release**: NativeAOT `linux-x64` and `linux-arm64` → AppImage, tar.gz, deb, rpm, and an AUR push. Set `AVALONIA_TELEMETRY_OPTOUT=1` for every job.
 
@@ -297,6 +297,7 @@ Browsers to test with the extension: Chrome (.deb/.rpm), Chromium, Firefox (Ubun
 1. ~~Create the GitHub repository and push this folder.~~ Done.
 2. ~~Phase 1: the vendored bridge with its tests, and the extension test.~~ Done.
 3. ~~Phase 2: the real services.~~ Done.
-4. Phase 3: the Avalonia UI and the view models (the Linux changes are listed in [phase2-notes.md](phase2-notes.md#for-phase-3-the-view-model)).
-5. Optional, whenever convenient: the small upstream changes listed in [phase1-notes.md](phase1-notes.md#changes-worth-proposing-upstream).
-6. In parallel, whenever hardware is available: the four "still to verify" items in the findings.
+4. ~~Phase 3: the Avalonia UI and the view models.~~ Done.
+5. Phase 4: desktop integration (the items are listed in [phase3-notes.md](phase3-notes.md#left-for-phase-4)).
+6. Optional, whenever convenient: the small upstream changes listed in [phase1-notes.md](phase1-notes.md#changes-worth-proposing-upstream).
+7. In parallel, whenever hardware is available: the four "still to verify" items in the findings.

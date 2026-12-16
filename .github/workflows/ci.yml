@@ -92,3 +92,30 @@ jobs:
           BROWSER_PATH: ${{ steps.chrome.outputs.chrome-path }}
           EXTENSION_REF: ${{ matrix.ref != 'pinned' && matrix.ref || '' }}
         run: tests/extension-compat/run.sh
+
+  ui-demo:
+    name: Widget screenshots (X11 + picom)
+    # The real widget against scripted sources (tests/ui/demo.sh): all 7 themes, Settings and the pill, for a
+    # side-by-side look with the Windows screenshots. Fails if a source never reaches the widget or it does not
+    # exit cleanly; the screenshots are kept as an artifact.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install the X server, window manager, compositor and sound server
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends dbus-daemon pulseaudio-utils pipewire pipewire-pulse wireplumber \
+            xvfb x11-utils openbox picom hsetroot xdotool imagemagick
+      - name: Screenshots
+        timeout-minutes: 10
+        env:
+          FMC_AUDIO: pipewire
+        run: tests/integration/session.sh tests/ui/demo.sh "$RUNNER_TEMP/screenshots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: widget-screenshots
+          path: ${{ runner.temp }}/screenshots

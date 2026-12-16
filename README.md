@@ -2,7 +2,7 @@
 
 The Linux version of [Floating Media Controller](https://github.com/sarthak-panda/FloatingMediaController): one small always-on-top window to pause, skip and set the volume of each browser tab and app on its own.
 
-> **Status: early development (Phases 0–2 done).** There is nothing to download yet. The Windows app lives in the [main repository](https://github.com/sarthak-panda/FloatingMediaController).
+> **Status: early development (Phases 0–3 done).** The widget runs from source; there is nothing to download yet. The Windows app lives in the [main repository](https://github.com/sarthak-panda/FloatingMediaController).
 
 ## Browser extension
 
@@ -21,16 +21,27 @@ The extension's source, and how to load it unpacked, are in the main repository:
 - [Phase 0 findings](docs/phase0-findings.md): what has been verified on GNOME (Mutter), KDE (KWin), Sway and X11, and what is left.
 - [Phase 1 notes](docs/phase1-notes.md): how code is shared with the main repository, and the extension compatibility test.
 - [Phase 2 notes](docs/phase2-notes.md): the Linux services (MPRIS, PulseAudio/PipeWire, matching, icons), how they are tested, and what was found.
+- [Phase 3 notes](docs/phase3-notes.md): the Avalonia UI, side by side with the Windows screenshots, and which options each desktop gets.
 
 | Phase | |
 |---|---|
 | 0. Risk spike: window, audio, MPRIS, tray, footprint | ✅ done |
 | 1. Repository and code shared with the main repository | ✅ done |
 | 2. Linux services (MPRIS, PulseAudio/PipeWire) | ✅ done |
-| 3. Avalonia UI | next |
-| 4. Desktop integration (positioning, shortcuts, tray, autostart) | |
+| 3. Avalonia UI | ✅ done |
+| 4. Desktop integration (positioning, shortcuts, tray, autostart) | next |
 | 5. Packaging (AppImage, deb, rpm, AUR) and CI | |
 | 6. Public beta | |
+
+![The Linux widget beside the Windows one](docs/phase3/windows-vs-linux.png)
+
+## Running from source
+
+```bash
+dotnet run --project src/FloatingMediaController.Linux -c Release
+```
+
+The widget runs on X11 and, through XWayland, on Wayland desktops. Run it again with `--toggle` (bind that to a key), `--show` or `--quit` to control the running widget.
 
 ## Building and testing
 
@@ -50,10 +61,17 @@ tests/extension-compat/run.sh
 tests/integration/session.sh dotnet test tests/FloatingMediaController.Linux.IntegrationTests -c Release
 ```
 
+```bash
+tests/integration/session.sh tests/ui/demo.sh /tmp/fmc-shots
+```
+
 1. The first runs the unit tests, including the main repository's bridge tests on Linux.
 2. The second checks that the code shared with the main repository matches the pinned commit.
 3. The third loads the real extension in headless Chromium against the Linux bridge (needs Node 18+).
-4. The fourth runs the MPRIS and audio services against a real, private D-Bus session and sound server. It needs `dbus-run-session`, `pactl`/`pacat` and PipeWire (pipewire-pulse, WirePlumber); set `FMC_AUDIO=pulseaudio` to use PulseAudio instead. It changes nothing outside its temporary session. Files under `Upstream/` folders come from the main repository and are never edited here: see [Phase 1 notes](docs/phase1-notes.md).
+4. The fourth runs the MPRIS and audio services against a real, private D-Bus session and sound server. It needs `dbus-run-session`, `pactl`/`pacat` and PipeWire (pipewire-pulse, WirePlumber); set `FMC_AUDIO=pulseaudio` to use PulseAudio instead. It changes nothing outside its temporary session.
+5. The fifth runs the widget itself in the same kind of session, under Xvfb with openbox and picom, and takes screenshots of every theme, Settings and the pill (needs `Xvfb`, `xdpyinfo`, `openbox`, `picom`, `hsetroot`, `xdotool` and ImageMagick).
+
+Files under `Upstream/` folders come from the main repository and are never edited here: see [Phase 1 notes](docs/phase1-notes.md).
 
 ## Phase 0 prototypes
 

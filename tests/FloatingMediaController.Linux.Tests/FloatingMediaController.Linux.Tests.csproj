@@ -18,6 +18,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\FloatingMediaController.Linux.Core\FloatingMediaController.Linux.Core.csproj" />
+    <!-- The widget app: its settings, themes, desktop detection and autostart entry. -->
+    <ProjectReference Include="..\..\src\FloatingMediaController.Linux\FloatingMediaController.Linux.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Runs on Linux only (Unix sockets and file modes, /proc). -->

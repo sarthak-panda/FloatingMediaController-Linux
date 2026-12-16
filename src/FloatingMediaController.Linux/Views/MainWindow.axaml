@@ -1,0 +1,284 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FloatingMediaController.ViewModels"
+        x:Class="FloatingMediaController.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Floating Media Controller"
+        SizeToContent="WidthAndHeight"
+        WindowDecorations="None"
+        CanResize="False"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        WindowStartupLocation="Manual"
+        Topmost="{Binding IsPinned}"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        UseLayoutRounding="True"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="12"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+  <!-- Port of MainWindow.xaml from the main repository. Same structure and sizes; WPF triggers become
+       Avalonia selectors, DropShadowEffect becomes BoxShadow, Visibility converters become IsVisible. -->
+
+  <Window.DataTemplates>
+    <!-- One compact row per active media source. -->
+    <DataTemplate DataType="vm:SessionViewModel">
+      <Grid Name="RowRoot" Classes="row" Margin="6,1" Background="Transparent">
+        <Border Name="HoverPlate" CornerRadius="8" Background="{DynamicResource RowHoverBrush}" Opacity="0" />
+
+        <Grid Margin="8,7,8,6" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto">
+          <!-- Artwork (thumbnails on and available) with the source's icon as a badge; otherwise the
+               source's own icon: the site's favicon for a tab, the app's icon for an app. Monogram underneath. -->
+          <Grid Grid.RowSpan="3" Width="30" Height="30" Margin="0,2,10,0" VerticalAlignment="Top">
+            <Border CornerRadius="7" Background="{DynamicResource HoverBrush}">
+              <TextBlock Text="{Binding Monogram}" FontWeight="SemiBold" FontSize="13"
+                         Foreground="{DynamicResource TextSecondaryBrush}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <Image Source="{Binding DisplayIcon}" Width="22" Height="22" Stretch="Uniform"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <Border CornerRadius="7" ClipToBounds="True" IsVisible="{Binding ShowArtwork}">
+              <Image Source="{Binding Artwork}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            </Border>
+            <Border Width="15" Height="15" CornerRadius="4" Margin="0,0,-4,-4" ClipToBounds="True"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    Background="{DynamicResource MenuBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
+                    IsVisible="{Binding ShowArtwork}">
+              <Image Source="{Binding BadgeIcon}" Width="11" Height="11" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            </Border>
+          </Grid>
+
+          <!-- Title + source label -->
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding Title}" ToolTip.ShowDelay="600" />
+            <TextBlock Text="{Binding Subtitle}" FontSize="11" Margin="0,1,0,0"
+                       Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+
+          <!-- Previous / Play-Pause / Next -->
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Theme="{StaticResource IconButton}" Width="26" Height="26" FontSize="14"
+                    Command="{Binding PreviousCommand}" Content="&#xE892;" ToolTip.Tip="Previous" AutomationProperties.Name="Previous" />
+            <Panel Margin="2,0">
+              <Button Theme="{StaticResource PlayButton}" IsVisible="{Binding !IsCall}"
+                      Command="{Binding TogglePlayCommand}" Content="{Binding PlayGlyph}"
+                      ToolTip.Tip="{Binding PlayToolTip}" AutomationProperties.Name="{Binding PlayToolTip}" />
+              <!-- Call audio: a phone glyph instead of play/pause, which would cut the meeting. -->
+              <Button Theme="{StaticResource PlayButton}" IsVisible="{Binding IsCall}" IsEnabled="False"
+                      Content="&#xE717;" ToolTip.Tip="Call audio: volume and mute only" ToolTip.ShowOnDisabled="True"
+                      AutomationProperties.Name="Call audio: volume and mute only" />
+            </Panel>
+            <Button Theme="{StaticResource IconButton}" Width="26" Height="26" FontSize="14"
+                    Command="{Binding NextCommand}" Content="&#xE893;" ToolTip.Tip="Next" AutomationProperties.Name="Next" />
+          </StackPanel>
+
+          <!-- Elapsed + draggable progress + length (only when the source reports a length) -->
+          <DockPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,5,0,0" IsVisible="{Binding HasTimeline}">
+            <TextBlock DockPanel.Dock="Left" MinWidth="30" VerticalAlignment="Center" FontSize="10"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding PositionText}" />
+            <TextBlock DockPanel.Dock="Right" MinWidth="30" TextAlignment="Right" VerticalAlignment="Center" FontSize="10"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding DurationText}" />
+            <Slider Classes="progress" Theme="{StaticResource ProgressSlider}" Margin="4,0" VerticalAlignment="Center"
+                    IsEnabled="{Binding CanSeek}"
+                    Maximum="{Binding DurationSeconds}"
+                    Value="{Binding PositionSeconds, Mode=TwoWay}"
+                    AutomationProperties.Name="Position" />
+          </DockPanel>
+
+          <!-- Mute + volume slider + percentage -->
+          <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="-4,2,0,0">
+            <Button DockPanel.Dock="Left" Theme="{StaticResource IconButton}" Width="24" Height="22" FontSize="15"
+                    Command="{Binding ToggleMuteCommand}" Content="{Binding MuteGlyph}" ToolTip.Tip="Mute / unmute"
+                    AutomationProperties.Name="Mute / unmute" />
+            <Button DockPanel.Dock="Right" Classes="rowDevice" Theme="{StaticResource IconButton}" Width="24" Height="22" FontSize="15" Margin="2,0,0,0"
+                    Content="&#xE7F5;" ToolTip.Tip="Choose the output device" AutomationProperties.Name="Choose the output device"
+                    IsVisible="{Binding CanChooseDevice}" />
+            <TextBlock DockPanel.Dock="Right" Width="36" TextAlignment="Right" VerticalAlignment="Center"
+                       FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding VolumeText}" />
+            <Slider Theme="{StaticResource VolumeSlider}" Classes.muted="{Binding IsMuted}" Margin="4,0,0,0" VerticalAlignment="Center"
+                    IsEnabled="{Binding HasVolume}" Value="{Binding Volume, Mode=TwoWay}" AutomationProperties.Name="Volume" />
+          </DockPanel>
+        </Grid>
+      </Grid>
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <Window.Styles>
+    <!-- Row hover plate fades in (0.12 s) and out (0.2 s), as the WPF storyboards do. -->
+    <Style Selector="Grid.row > Border#HoverPlate">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Grid.row:pointerover > Border#HoverPlate">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Slider.muted">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Slider.muted:disabled">
+      <Setter Property="Opacity" Value="0.3" />
+    </Style>
+    <Style Selector="Grid.idle">
+      <Setter Property="Opacity" Value="0.9" />
+    </Style>
+    <Style Selector="Ellipse#BridgeDot">
+      <Setter Property="Fill" Value="{DynamicResource DisconnectedBrush}" />
+    </Style>
+    <Style Selector="Ellipse#BridgeDot.connected">
+      <Setter Property="Fill" Value="{DynamicResource ConnectedBrush}" />
+    </Style>
+  </Window.Styles>
+
+  <Window.Resources>
+    <ContextMenu x:Key="WidgetMenu" x:DataType="vm:MainViewModel">
+      <MenuItem Header="Settings…" Command="{Binding OpenSettingsCommand}" />
+      <MenuItem Header="Refresh the list" Command="{Binding RefreshCommand}" />
+      <Separator />
+      <MenuItem Header="Always on top" ToggleType="CheckBox" IsChecked="{Binding IsPinned, Mode=TwoWay}" />
+      <MenuItem Header="Collapse to pill" ToggleType="CheckBox" IsChecked="{Binding IsCollapsed, Mode=TwoWay}" />
+      <MenuItem Header="Minimize" Command="{Binding MinimizeCommand}" IsVisible="{Binding CanMinimize}" />
+      <MenuItem Header="Hide to the tray" Command="{Binding MinimizeToTrayCommand}" IsVisible="{Binding HasTray}" />
+      <MenuItem Header="Show artwork" ToggleType="CheckBox" IsChecked="{Binding ShowThumbnails, Mode=TwoWay}" />
+      <MenuItem Header="Start on login" ToggleType="CheckBox" IsChecked="{Binding StartOnLogin, Mode=TwoWay}" IsVisible="{Binding CanAutostart}" />
+      <Separator />
+      <MenuItem Header="Pause all" Command="{Binding PauseAllCommand}" />
+      <MenuItem Header="Mute / unmute all" Command="{Binding MuteAllCommand}" />
+      <Separator />
+      <MenuItem Header="Exit" Command="{Binding ExitCommand}" />
+    </ContextMenu>
+  </Window.Resources>
+
+  <!-- Outer margin leaves room for the drop shadow. -->
+  <Grid Name="RootGrid" Margin="10" ContextMenu="{StaticResource WidgetMenu}" Opacity="{Binding WidgetOpacity}">
+
+    <!-- ===================== Full stacked panel ===================== -->
+    <Grid Width="348" IsVisible="{Binding ShowPanel}">
+      <Border Name="PanelPlate" CornerRadius="12" Background="{DynamicResource PanelBrush}" BoxShadow="0 3 18 0 #73000000" />
+
+      <!-- Highlight: pulses when the toggle command runs while the widget is already on screen. -->
+      <Border Name="PanelGlow" CornerRadius="12" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" Opacity="0" IsHitTestVisible="False" />
+
+      <Border Name="PanelFrame" CornerRadius="12" Background="Transparent" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1">
+        <StackPanel>
+          <!-- Header / drag bar -->
+          <DockPanel Margin="12,6,6,4" Background="Transparent">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Theme="{StaticResource IconButton}" Content="&#xE713;" ToolTip.Tip="Settings" AutomationProperties.Name="Settings"
+                      Command="{Binding OpenSettingsCommand}" />
+              <Button Theme="{StaticResource IconButton}" Command="{Binding PauseAllCommand}" Content="&#xE769;" ToolTip.Tip="Pause all"
+                      AutomationProperties.Name="Pause all" />
+              <Button Theme="{StaticResource IconButton}" Command="{Binding MuteAllCommand}" Content="{Binding MuteAllGlyph}" ToolTip.Tip="Mute / unmute all"
+                      AutomationProperties.Name="Mute / unmute all" />
+              <Button Theme="{StaticResource IconButton}" Command="{Binding TogglePinCommand}" Content="{Binding PinGlyph}" ToolTip.Tip="{Binding PinToolTip}"
+                      AutomationProperties.Name="{Binding PinToolTip}" />
+              <Button Theme="{StaticResource IconButton}" Command="{Binding ToggleCollapseCommand}" Content="&#xE70E;" ToolTip.Tip="Collapse to pill"
+                      AutomationProperties.Name="Collapse to pill" />
+              <Button Theme="{StaticResource IconButton}" Content="&#xE921;" ToolTip.Tip="Minimize" AutomationProperties.Name="Minimize"
+                      Command="{Binding MinimizeCommand}" IsVisible="{Binding CanMinimize}" />
+              <Button Theme="{StaticResource IconButton}" Command="{Binding CloseCommand}" Content="&#xE8BB;" FontSize="13" ToolTip.Tip="{Binding CloseToolTip}"
+                      AutomationProperties.Name="{Binding CloseToolTip}" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                         Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="Now Playing" FontWeight="SemiBold" Margin="7,0,6,0" VerticalAlignment="Center" />
+              <Border CornerRadius="8" Background="{DynamicResource AccentSoftBrush}" Padding="6,1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding SessionCount}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+              </Border>
+              <Ellipse Name="BridgeDot" Width="7" Height="7" Margin="8,0,0,0" VerticalAlignment="Center"
+                       Classes.connected="{Binding BridgeConnected}" ToolTip.Tip="{Binding BridgeStatusText}" />
+            </StackPanel>
+          </DockPanel>
+
+          <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="12,0,12,2" />
+
+          <!-- The system output is silent (mute key, or volume at 0): say so, or the widget's own volume
+               controls look broken. -->
+          <Border CornerRadius="8" Background="{DynamicResource AccentSoftBrush}" Margin="12,5,12,3" Padding="10,4,4,4"
+                  IsVisible="{Binding SystemSilent}">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Theme="{StaticResource TextButton}" Command="{Binding RestoreSoundCommand}"
+                      Content="{Binding SystemSilentAction}" />
+              <TextBlock DockPanel.Dock="Left" Text="&#xE74F;" FontFamily="{StaticResource IconFont}" FontSize="17" Margin="0,0,8,0"
+                         Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding SystemSilentText}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </Border>
+
+          <!-- Linux: no connection to the sound server, so no per-app volume. -->
+          <Border CornerRadius="8" Background="{DynamicResource HoverBrush}" Margin="12,5,12,3" Padding="10,5"
+                  IsVisible="{Binding HasAudioNotice}">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,0,8,0"
+                         Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding AudioNotice}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                         VerticalAlignment="Center" TextWrapping="Wrap" />
+            </DockPanel>
+          </Border>
+
+          <!-- The system output: its device (click to switch), its volume, and Refresh. -->
+          <DockPanel Name="OutputRow" Margin="12,3,6,1" Background="Transparent">
+            <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" Width="28" Height="24" Command="{Binding RefreshCommand}"
+                    Content="&#xE72C;" ToolTip.Tip="Refresh: look for everything again" AutomationProperties.Name="Refresh" />
+            <Button Name="OutputDeviceButton" DockPanel.Dock="Left" Theme="{StaticResource TextButton}" Width="136" Margin="-6,0,0,0" Padding="6,3"
+                    HorizontalContentAlignment="Stretch"
+                    AutomationProperties.Name="{Binding OutputDeviceAutomationName}" ToolTip.Tip="{Binding OutputDeviceToolTip}">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding OutputDeviceName}" FontSize="11" FontWeight="Normal" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              </DockPanel>
+            </Button>
+            <Button DockPanel.Dock="Left" Theme="{StaticResource IconButton}" Width="24" Height="22" Margin="4,0,0,0" FontSize="15"
+                    Command="{Binding ToggleMasterMuteCommand}" Content="{Binding MasterMuteGlyph}" ToolTip.Tip="Mute / unmute the system"
+                    AutomationProperties.Name="Mute / unmute the system" />
+            <TextBlock DockPanel.Dock="Right" Width="36" TextAlignment="Right" VerticalAlignment="Center" FontSize="11"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding MasterVolumeText}" />
+            <Slider Theme="{StaticResource VolumeSlider}" Margin="4,0,0,0" VerticalAlignment="Center" IsEnabled="{Binding HasOutput}"
+                    Value="{Binding MasterVolume, Mode=TwoWay}" ToolTip.Tip="System volume" AutomationProperties.Name="System volume" />
+          </DockPanel>
+
+          <!-- Every active session, simultaneously. -->
+          <ScrollViewer Theme="{StaticResource OverlayScrollViewer}" MaxHeight="460"
+                        VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Sessions}" Margin="0,2,0,6" />
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- ===================== Mini / idle pill ===================== -->
+    <Grid IsVisible="{Binding ShowPill}" HorizontalAlignment="Left" Classes.idle="{Binding NothingListed}">
+      <Border Name="PillPlate" CornerRadius="18" Background="{DynamicResource PanelBrush}" BoxShadow="0 2 14 0 #66000000" />
+
+      <Border Name="PillGlow" CornerRadius="18" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" Opacity="0" IsHitTestVisible="False" />
+
+      <Border Name="PillFrame" CornerRadius="18" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" Background="Transparent"
+              Padding="12,4,4,4">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                     Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding PillText}" Margin="8,0,8,0" VerticalAlignment="Center" />
+          <Button Theme="{StaticResource IconButton}" Command="{Binding RestoreSoundCommand}" Content="&#xE74F;" FontSize="17"
+                  Foreground="{DynamicResource AccentBrush}" ToolTip.Tip="{Binding SystemSilentHint}"
+                  IsVisible="{Binding SystemSilent}" />
+          <Button Theme="{StaticResource IconButton}" Command="{Binding RefreshCommand}" Content="&#xE72C;" ToolTip.Tip="Refresh: look for everything again"
+                  IsVisible="{Binding NothingListed}" AutomationProperties.Name="Refresh" />
+          <Button Theme="{StaticResource IconButton}" Command="{Binding PauseAllCommand}" Content="&#xE769;" ToolTip.Tip="Pause all"
+                  IsVisible="{Binding HasSessions}" AutomationProperties.Name="Pause all" />
+          <Button Theme="{StaticResource IconButton}" Command="{Binding ToggleCollapseCommand}" Content="&#xE70D;" ToolTip.Tip="Expand"
+                  IsVisible="{Binding ShowExpand}" AutomationProperties.Name="Expand" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>
