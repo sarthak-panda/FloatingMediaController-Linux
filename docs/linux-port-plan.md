@@ -172,18 +172,23 @@ Unit-test this with fixture data captured from real systems, like the existing O
 - **Optional later: a native `wlr-layer-shell` overlay mode** for compositors that support it (KDE, Hyprland, Sway, niri, river, COSMIC; *not* GNOME). This gives a true always-on-top overlay at fixed screen corners. It needs a native Wayland path, so plan it for when Avalonia's Wayland backend is usable, or as a small separate shell. Phase 6+.
 - Set **`WM_CLASS` / app id `FloatingMediaController`** and window type **`_NET_WM_WINDOW_TYPE_UTILITY`** so tiling WMs can match it and many float it by default.
 
-### 6.2 Feature matrix (✓ = verified in Phase 0, otherwise expected)
+### 6.2 Feature matrix (✓ = verified headlessly with the real app, Phase 0 or 4; ◻ = needs a real machine)
+
+Phase 4 checks: `tests/ui/compositors.sh` and `tests/ui/shortcuts.sh`, described in [phase4-notes.md](phase4-notes.md).
 
 | Desktop (session) | Always on top | Position restore | Tray / hide to tray | Global shortcut | Glass |
 |---|---|---|---|---|---|
-| **GNOME** (Ubuntu, Fedora WS, Debian): Wayland | ✅ ✓ Mutter 46 | ✅ ✓ via XWayland | ⚠️ only with the AppIndicator extension (on by default in Ubuntu). Absence detected ✓ | portal on GNOME 48+ (untested), otherwise `--toggle` in *Settings › Keyboard › Custom shortcuts* | ❌ tinted only |
-| GNOME on X11 (older releases; **GNOME 49+ and Fedora 43+ have no X11 session**) | ✅ | ✅ | ⚠️ as above | ✅ `XGrabKey` | ❌ |
-| **KDE Plasma**: Wayland | ✅ ✓ KWin 5.27 | ✅ ✓ | ✅ SNI ✓ (protocol) | portal (Plasma 5.27+, untested) | ✅ KWin blur |
-| KDE Plasma: X11 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Hyprland** | ✅ via IPC `pin` | ✅ via IPC `movewindowpixel` | ✅ Waybar tray | portal or `bind = … exec, fmc --toggle` | ✅ compositor blur |
-| **Sway / i3** | ✅ ✓ floats automatically (UTILITY type); sticky via IPC ✓ | ✅ ✓ **via IPC** (Sway ignores the app's own request ✓) | ✅ swaybar / Waybar | `bindsym … exec fmc --toggle` | ❌ |
-| **COSMIC** (Pop!_OS 24.04) | expected ✅ | expected ✅ | ✅ SNI applet | `--toggle` via custom shortcut | ❌ |
-| X11: Cinnamon, MATE, XFCE, Budgie | ✅ ✓ (Openbox+picom) | ✅ ✓ | ✅ | ✅ `XGrabKey` | ❌ (only with a compositor; fallback without one ✓) |
+| **GNOME** (Ubuntu, Fedora WS, Debian): Wayland | ✅ ✓ Mutter | ✅ ✓ via XWayland | ⚠️ only with the AppIndicator extension (on by default in Ubuntu) ◻. Absence detected ✓ | portal on GNOME 48+ ◻ (portal code ✓ with KDE's backend); otherwise `--toggle` shown ✓ | ❌ tinted only |
+| GNOME on X11 (older releases; **GNOME 49+ and Fedora 43+ have no X11 session**) | ✅ ✓ (EWMH, as X11 below) | ✅ ✓ | ⚠️ as above | ✅ ✓ X11 key grab | ❌ |
+| **KDE Plasma**: Wayland | ✅ ✓ KWin | ✅ ✓ | ✅ SNI ✓ (protocol) | portal ✓ session + bind with KDE 5.27's backend; a real key press ◻ (needs full Plasma) | ✅ KWin blur ◻ (needs KWin's OpenGL compositing) |
+| KDE Plasma: X11 | ✅ ✓ kwin_x11 | ✅ ✓ | ✅ SNI ✓ | ✅ ✓ X11 key grab | ✅ ✓ KWin blur |
+| **Hyprland** | ✅ via IPC `pin` (commands ✓ against a fake socket; compositor ◻) | ✅ via IPC `movewindowpixel` (same) | ✅ Waybar tray ◻ | portal ◻, or `bind = … exec, fmc --toggle` (shipped rules) | ✅ compositor blur (its own setting) |
+| **Sway / i3** | ✅ ✓ floats (UTILITY type); sticky via IPC ✓ | ✅ ✓ **via IPC** ✓ | ✅ swaybar / Waybar ◻ | `bindsym … exec fmc --toggle` (shipped rules) ✓ offered | ❌ |
+| **niri** | floats via IPC (commands ✓ against a fake socket; compositor ◻); no pin in niri | ✅ via IPC `MoveFloatingWindow` (same) | ✅ Waybar ◻ | `--toggle` bind (shipped rules) | ❌ |
+| **COSMIC** (Pop!_OS 24.04) | expected ✅ ◻ | expected ✅ ◻ | ✅ SNI applet ◻ | `--toggle` via custom shortcut | ❌ |
+| X11: Cinnamon, MATE, XFCE, Budgie | ✅ ✓ (Openbox+picom) | ✅ ✓ | ✅ ✓ icon registered, menu, `--show` | ✅ ✓ X11 key grab | ❌ (only with a compositor; fallback without one ✓) |
+
+HiDPI: ✓ 1×, 1.5×, 2× through `Xft.dpi`. Mixed-DPI multi-monitor ◻.
 
 ### 6.3 What this needs in code
 
@@ -212,7 +217,7 @@ Unit-test this with fixture data captured from real systems, like the existing O
 | 1 | **Repository and shared code** ✅ *done* | Vendor the platform-neutral files from the main repository (`shared/upstream.json`, sync script, drift check). Port the bridge stress tests and unit tests that cover the vendored code, so they run on Linux. Extension compatibility test. See [phase1-notes.md](phase1-notes.md) | — | ✅ |
 | 2 | **Linux services** ✅ *done* | `MprisMediaSource` (one player per connection) and `PulseAudioMixer` (event-driven, reconnecting); matching; `.desktop` and icon-theme lookup; XDG paths; single instance + `--toggle`. Integration tests on PipeWire and PulseAudio. See [phase2-notes.md](phase2-notes.md) | — | ✅ |
 | 3 | **Avalonia UI** ✅ *done* | Port the ViewModels; styles + the 7 themes, main window, pill, settings; subset icon font; capability-driven options. See [phase3-notes.md](phase3-notes.md) | — | ✅ |
-| 4 | **Desktop integration** | `WindowPlacement` (EWMH + Sway/Hyprland/niri IPC), shortcut chain, tray detection, autostart, no-compositor fallback, HiDPI; the remaining checks from the findings page on real machines | Every row of §6.2 marked ✓ | 2 wks |
+| 4 | **Desktop integration** ✅ *done* | `WindowPlacement` (EWMH + Sway/Hyprland/niri IPC), shortcut chain, tray detection, autostart, no-compositor fallback, HiDPI; the remaining checks from the findings page on real machines. See [phase4-notes.md](phase4-notes.md) | Every row of §6.2 marked ✓ — done headlessly; the ◻ cells go to the beta testers (Phase 6) | ✅ |
 | 5 | **Packaging and CI** | NativeAOT release assets (§8), docs | A `v*` tag produces AppImage, tar.gz, deb, rpm and AUR | 1–2 wks |
 | 6 | **Public beta** | "Linux (beta)" release; the main repository's README gets one line linking here (a small PR, whenever wanted) | Two weeks with no blocking issues on Ubuntu, Fedora, Arch + KDE and Arch + Hyprland | 2+ wks |
 | 7 | Optional | Flatpak/Flathub, native Wayland layer-shell mode, PipeWire backend | — | — |

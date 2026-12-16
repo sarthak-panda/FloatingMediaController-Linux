@@ -22,6 +22,7 @@ The extension's source, and how to load it unpacked, are in the main repository:
 - [Phase 1 notes](docs/phase1-notes.md): how code is shared with the main repository, and the extension compatibility test.
 - [Phase 2 notes](docs/phase2-notes.md): the Linux services (MPRIS, PulseAudio/PipeWire, matching, icons), how they are tested, and what was found.
 - [Phase 3 notes](docs/phase3-notes.md): the Avalonia UI, side by side with the Windows screenshots, and which options each desktop gets.
+- [Phase 4 notes](docs/phase4-notes.md): the global shortcut chain, compositor IPC and rules, KWin blur, HiDPI, and the headless desktop checks.
 
 | Phase | |
 |---|---|
@@ -29,8 +30,8 @@ The extension's source, and how to load it unpacked, are in the main repository:
 | 1. Repository and code shared with the main repository | ✅ done |
 | 2. Linux services (MPRIS, PulseAudio/PipeWire) | ✅ done |
 | 3. Avalonia UI | ✅ done |
-| 4. Desktop integration (positioning, shortcuts, tray, autostart) | next |
-| 5. Packaging (AppImage, deb, rpm, AUR) and CI | |
+| 4. Desktop integration (positioning, shortcuts, tray, autostart) | ✅ done |
+| 5. Packaging (AppImage, deb, rpm, AUR) and CI | next |
 | 6. Public beta | |
 
 ![The Linux widget beside the Windows one](docs/phase3/windows-vs-linux.png)
@@ -41,7 +42,7 @@ The extension's source, and how to load it unpacked, are in the main repository:
 dotnet run --project src/FloatingMediaController.Linux -c Release
 ```
 
-The widget runs on X11 and, through XWayland, on Wayland desktops. Run it again with `--toggle` (bind that to a key), `--show` or `--quit` to control the running widget.
+The widget runs on X11 and, through XWayland, on Wayland desktops. Run it again with `--toggle`, `--show` or `--quit` to control the running widget. Where the desktop allows it (the GlobalShortcuts portal on KDE Plasma and GNOME 48+, or any X11 session), Settings registers a global shortcut (Ctrl+Alt+M by default); elsewhere bind `--toggle` to a key: [ready-made rules for Sway, i3, Hyprland and niri](packaging/linux/compositor-rules/).
 
 ## Building and testing
 

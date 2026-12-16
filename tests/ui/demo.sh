@@ -14,6 +14,7 @@
 # Needs: Xvfb, xdpyinfo, openbox, picom, hsetroot, xdotool, ImageMagick (import, convert), pacat, python3, dotnet.
 # FMC_DEMO_SCALE (default 2), FMC_DEMO_KEEP=1 leaves the last widget running for a manual look.
 set -euo pipefail
+export AVALONIA_TELEMETRY_OPTOUT=1
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 out="$(mkdir -p "$1" && cd "$1" && pwd)"; shift

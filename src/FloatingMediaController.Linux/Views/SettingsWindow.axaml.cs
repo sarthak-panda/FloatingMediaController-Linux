@@ -45,12 +45,18 @@ public partial class SettingsWindow : Window
 
         this.FindControl<Button>("CloseButton")!.Click += (_, _) => Close();
         this.FindControl<Button>("CopyButton")!.Click += Copy_Click;
+        this.FindControl<Button>("ChangeButton")!.Click += ChangeHotkey_Click;
+        this.FindControl<Button>("ClearButton")!.Click += ClearHotkey_Click;
+        this.FindControl<Button>("ConfigureShortcutButton")!.Click += (_, _) => _ = _viewModel.ConfigureShortcutAsync();
+        AddHandler(KeyDownEvent, Capture_KeyDown, RoutingStrategies.Tunnel);
+        Deactivated += (_, _) => EndCapture(null);
+        Closed += (_, _) => EndCapture(null);
         this.FindControl<Border>("Frame")!.PointerPressed += Header_PointerPressed;
         AddHandler(ToggleButton.IsCheckedChangedEvent, Theme_Checked, RoutingStrategies.Bubble);
         this.FindControl<ItemsControl>("ThemeList")!.ContainerPrepared += (_, _) => Dispatcher.UIThread.Post(SyncThemeSelection);
         KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape)
+            if (e.Key == Key.Escape && !_capturing)
             {
                 Close();
                 e.Handled = true;
@@ -105,6 +111,90 @@ public partial class SettingsWindow : Window
         {
             Log.Error(ex, "Copying the shortcut command failed");
         }
+    }
+
+    // ---------------------------------------------------------------- shortcut
+
+    private bool _capturing;
+
+    private async void ChangeHotkey_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_capturing)
+        {
+            EndCapture(null);
+            return;
+        }
+
+        _capturing = true;
+        this.FindControl<Button>("ChangeButton")!.Content = "Cancel";
+        ShowCapture("Press the new shortcut…  (Esc to cancel)");
+        this.FindControl<Border>("HotkeyBox")!.Bind(Border.BorderBrushProperty, this.GetResourceObservable("AccentBrush"));
+        Focus();
+        await _viewModel.BeginHotkeyCaptureAsync();
+    }
+
+    private void ClearHotkey_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_capturing)
+            EndCapture(null, apply: false);
+        _ = _viewModel.TrySetHotkeyAsync(null);
+    }
+
+    private void Capture_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!_capturing)
+            return;
+
+        e.Handled = true;
+        if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
+        {
+            EndCapture(null);
+            return;
+        }
+
+        if (Hotkey.IsModifierKey(e.Key))
+        {
+            // Show what is held so far ("Ctrl+Alt+…"), as on Windows.
+            ShowCapture(Hotkey.HeldText(e.KeyModifiers | ModifierOf(e.Key)) + "…");
+            return;
+        }
+
+        if (Hotkey.FromKeyPress(e.Key, e.KeyModifiers) is { } chosen)
+            EndCapture(chosen);
+        else
+            _viewModel.ReportHotkey($"{e.Key} can't be used in a shortcut.", failed: true);
+    }
+
+    /// <summary>Shows the recording text in place of the shortcut (null: the shortcut again).</summary>
+    private void ShowCapture(string? text)
+    {
+        var capture = this.FindControl<TextBlock>("CaptureLabel")!;
+        capture.Text = text;
+        capture.IsVisible = text is not null;
+        this.FindControl<TextBlock>("HotkeyLabel")!.IsVisible = text is null;
+    }
+
+    private static KeyModifiers ModifierOf(Key key) => key switch
+    {
+        Key.LeftCtrl or Key.RightCtrl => KeyModifiers.Control,
+        Key.LeftAlt or Key.RightAlt => KeyModifiers.Alt,
+        Key.LeftShift or Key.RightShift => KeyModifiers.Shift,
+        Key.LWin or Key.RWin => KeyModifiers.Meta,
+        _ => KeyModifiers.None,
+    };
+
+    /// <summary>Stops recording; <paramref name="chosen"/> is tried, or the previous shortcut comes back.</summary>
+    private void EndCapture(Hotkey? chosen, bool apply = true)
+    {
+        if (!_capturing)
+            return;
+
+        _capturing = false;
+        this.FindControl<Button>("ChangeButton")!.Content = "Change";
+        ShowCapture(null);
+        this.FindControl<Border>("HotkeyBox")!.Bind(Border.BorderBrushProperty, this.GetResourceObservable("PanelBorderBrush"));
+        if (apply)
+            _ = _viewModel.EndHotkeyCaptureAsync(chosen);
     }
 
     // ---------------------------------------------------------------- themes

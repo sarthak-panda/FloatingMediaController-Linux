@@ -87,6 +87,15 @@
         <TextBlock Classes="HintText" Margin="0,0,46,4"
                    Text="Off: each row shows who is playing instead: the website's icon for a browser tab, the app's own icon otherwise." />
 
+        <StackPanel IsVisible="{Binding AcrylicSupported}">
+          <CheckBox Theme="{StaticResource ToggleSwitch}" IsChecked="{Binding AcrylicBackdrop, Mode=TwoWay}" Margin="0,4,0,0"
+                    AutomationProperties.Name="Acrylic glass background">
+            <TextBlock Text="Acrylic glass background" TextWrapping="Wrap" />
+          </CheckBox>
+          <TextBlock Classes="HintText" Margin="0,0,46,4"
+                     Text="The desktop blurs what is behind the widget. Shown only where it can (KDE Plasma)." />
+        </StackPanel>
+
         <!-- ===================== Sources ===================== -->
         <TextBlock Classes="SectionHeader" Text="SOURCES" />
         <CheckBox Theme="{StaticResource ToggleSwitch}" IsChecked="{Binding ShowOtherApps, Mode=TwoWay}"
@@ -102,6 +111,8 @@
                   AutomationProperties.Name="Always on top" />
         <CheckBox Theme="{StaticResource ToggleSwitch}" IsChecked="{Binding StartOnLogin, Mode=TwoWay}" Content="Start on login"
                   AutomationProperties.Name="Start on login" IsVisible="{Binding CanAutostart}" />
+        <SelectableTextBlock Classes="HintText" Margin="0,2,0,6" Text="{Binding AutostartHint}" FontSize="11" TextWrapping="Wrap"
+                             Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding HasAutostartHint}" />
         <StackPanel IsVisible="{Binding HasTray}">
           <CheckBox Theme="{StaticResource ToggleSwitch}" IsChecked="{Binding CloseToTray, Mode=TwoWay}"
                     AutomationProperties.Name="Close button hides to the tray">
@@ -111,27 +122,53 @@
                      Text="Off: the close button exits the app." />
         </StackPanel>
         <TextBlock Classes="HintText" Margin="0,2,0,0" IsVisible="{Binding !HasTray}"
-                   Text="Your desktop shows no tray icons, so the close button exits. Start the app again, or run the shortcut command below, to bring it back." />
+                   Text="Your desktop shows no tray icons, so the close button exits. Start the app again, or use the global shortcut below, to bring it back." />
 
         <!-- ===================== Global shortcut ===================== -->
         <TextBlock Classes="SectionHeader" Text="GLOBAL SHORTCUT" />
-        <TextBlock Classes="HintText" Margin="0,0,0,6"
-                   Text="Your desktop doesn't let apps set shortcuts. Bind this command to a key instead:" />
-        <DockPanel>
-          <Button Name="CopyButton" DockPanel.Dock="Right" VerticalAlignment="Top" Theme="{StaticResource TextButton}" AutomationProperties.Name="Copy the command">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,5,0" />
-              <TextBlock Name="CopyLabel" Text="Copy" VerticalAlignment="Center" />
+        <!-- Where the desktop lets the app have one (GlobalShortcuts portal, X11 key grab): as on Windows. -->
+        <StackPanel IsVisible="{Binding HasShortcut}">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0">
+              <Button Name="ChangeButton" Theme="{StaticResource TextButton}" Content="Change" AutomationProperties.Name="Change shortcut" />
+              <Button Name="ClearButton" Theme="{StaticResource TextButton}" Content="Clear" AutomationProperties.Name="Clear shortcut" />
             </StackPanel>
-          </Button>
-          <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource PanelBorderBrush}" Padding="8,4"
-                  Background="{DynamicResource RowHoverBrush}">
-            <SelectableTextBlock Text="{Binding ToggleCommand}" FontWeight="SemiBold" TextWrapping="Wrap"
-                                 AutomationProperties.Name="Shortcut command" />
-          </Border>
-        </DockPanel>
-        <SelectableTextBlock Classes="HintText" Margin="0,5,0,0" Text="{Binding ShortcutHint}" FontSize="11"
-                             Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            <Border Name="HotkeyBox" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource PanelBorderBrush}" Padding="8,4"
+                    Background="{DynamicResource RowHoverBrush}">
+              <Panel>
+                <TextBlock Name="HotkeyLabel" Text="{Binding HotkeyText}" FontWeight="SemiBold" VerticalAlignment="Center"
+                           AutomationProperties.Name="Current shortcut" />
+                <TextBlock Name="CaptureLabel" IsVisible="False" FontWeight="SemiBold" VerticalAlignment="Center"
+                           AutomationProperties.Name="Recording a shortcut" />
+              </Panel>
+            </Border>
+          </DockPanel>
+          <TextBlock Name="HotkeyStatusText" Classes="HintText" Classes.failed="{Binding HotkeyFailed}" Text="{Binding HotkeyStatus}"
+                     Margin="0,5,0,0" FontSize="11" TextWrapping="Wrap" AutomationProperties.Name="Shortcut status" />
+          <Button Name="ConfigureShortcutButton" Theme="{StaticResource TextButton}" Margin="0,6,0,0" HorizontalAlignment="Left"
+                  IsVisible="{Binding CanConfigureShortcut}" Content="Open the desktop's shortcut settings" />
+        </StackPanel>
+
+        <!-- Otherwise: the command to bind, with where to bind it on this desktop. -->
+        <StackPanel IsVisible="{Binding !HasShortcut}">
+          <TextBlock Classes="HintText" Margin="0,0,0,6"
+                     Text="Your desktop doesn't let apps set shortcuts. Bind this command to a key instead:" />
+          <DockPanel>
+            <Button Name="CopyButton" DockPanel.Dock="Right" VerticalAlignment="Top" Theme="{StaticResource TextButton}" AutomationProperties.Name="Copy the command">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,5,0" />
+                <TextBlock Name="CopyLabel" Text="Copy" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource PanelBorderBrush}" Padding="8,4"
+                    Background="{DynamicResource RowHoverBrush}">
+              <SelectableTextBlock Text="{Binding ToggleCommand}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   AutomationProperties.Name="Shortcut command" />
+            </Border>
+          </DockPanel>
+          <SelectableTextBlock Classes="HintText" Margin="0,5,0,0" Text="{Binding ShortcutHint}" FontSize="11"
+                               Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+        </StackPanel>
         <TextBlock Classes="HintText" Margin="0,4,0,0"
                    Text="Widget on screen: minimise it. Minimised or hidden: bring it back. Collapsed to its pill: make it glow, so you can find it." />
 

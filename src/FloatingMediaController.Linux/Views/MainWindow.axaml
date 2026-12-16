@@ -148,6 +148,7 @@
       <MenuItem Header="Minimize" Command="{Binding MinimizeCommand}" IsVisible="{Binding CanMinimize}" />
       <MenuItem Header="Hide to the tray" Command="{Binding MinimizeToTrayCommand}" IsVisible="{Binding HasTray}" />
       <MenuItem Header="Show artwork" ToggleType="CheckBox" IsChecked="{Binding ShowThumbnails, Mode=TwoWay}" />
+      <MenuItem Header="Acrylic glass" ToggleType="CheckBox" IsChecked="{Binding AcrylicBackdrop, Mode=TwoWay}" IsVisible="{Binding AcrylicSupported}" />
       <MenuItem Header="Start on login" ToggleType="CheckBox" IsChecked="{Binding StartOnLogin, Mode=TwoWay}" IsVisible="{Binding CanAutostart}" />
       <Separator />
       <MenuItem Header="Pause all" Command="{Binding PauseAllCommand}" />

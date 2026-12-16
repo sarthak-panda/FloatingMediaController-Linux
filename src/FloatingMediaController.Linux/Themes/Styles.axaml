@@ -33,6 +33,11 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
+  <!-- After HintText: Avalonia resolves conflicting setters by order, not by selector specificity. -->
+  <Style Selector="TextBlock.HintText.failed">
+    <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+  </Style>
+
   <Style Selector="TextBlock.Icon">
     <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
   </Style>

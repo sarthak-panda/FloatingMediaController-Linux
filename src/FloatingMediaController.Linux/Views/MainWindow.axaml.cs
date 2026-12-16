@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private readonly SettingsService _settings;
     private readonly PlatformCapabilities _platform;
     private readonly DispatcherTimer _saveTimer;
+    private readonly CompositorIpc? _ipc;
     private bool _restoring = true;
 
     // For the XAML loader and the previewer.
@@ -40,10 +41,27 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         _settings = settings;
         _platform = platform;
+        _ipc = CompositorIpc.Create(platform.Desktop);
+        viewModel.PropertyChanged += async (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsPinned) && _ipc is not null && IsVisible)
+            {
+                try
+                {
+                    await _ipc.SetPinnedAsync(Environment.ProcessId, Title ?? string.Empty, viewModel.IsPinned);
+                }
+                catch (Exception ex) when (ex is IOException or System.Net.Sockets.SocketException or OperationCanceledException or System.Text.Json.JsonException)
+                {
+                    Log.Info($"Pin: {_ipc.Name} unavailable ({ex.Message})");
+                }
+            }
+        };
         DataContext = viewModel;
 
         if (!platform.HasCompositor)
             UseOpaqueLayout();
+        else if (platform.CanBlur)
+            SetUpAcrylic();
 
         // WM_CLASS and the UTILITY window type, set before the window is mapped, so window managers and
         // compositor rules (Hyprland, Sway, i3) can match and float it from the start.
@@ -83,11 +101,30 @@ public partial class MainWindow : Window
     private async void OnOpened(object? sender, EventArgs e)
     {
         // Some window managers (GNOME, Sway) place a new window themselves and ignore the position it asked for
-        // at map time; asking again once it is on screen restores it (Phase 0 findings).
+        // at map time; asking again once it is on screen restores it (Phase 0 findings). Tiling compositors
+        // ignore it every time: there the compositor's IPC places and pins the window.
         await Task.Delay(300);
-        RestorePosition();
+        var target = RestorePosition();
+        await PlaceWithIpcAsync(target, firstTime: true);
         await Task.Delay(300);
         _restoring = false;
+    }
+
+    /// <summary>Asks a tiling compositor to float, place and pin the widget (no-op elsewhere).</summary>
+    private async Task PlaceWithIpcAsync(PixelPoint? target, bool firstTime = false)
+    {
+        if (_ipc is null)
+            return;
+        try
+        {
+            var ok = await _ipc.PlaceAsync(Environment.ProcessId, Title ?? string.Empty, target?.X, target?.Y, _viewModel.IsPinned);
+            if (firstTime || !ok)
+                Log.Info($"Placement: {_ipc.Name} {(ok ? "placed the widget" : "could not place the widget")}");
+        }
+        catch (Exception ex) when (ex is IOException or System.Net.Sockets.SocketException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            Log.Info($"Placement: {_ipc.Name} unavailable ({ex.Message})");
+        }
     }
 
     /// <summary>
@@ -106,6 +143,77 @@ public partial class MainWindow : Window
         }
 
         Bind(BackgroundProperty, this.GetResourceObservable("PanelBrush"));
+    }
+
+    // ------------------------------------------------------------------ acrylic (KWin blur)
+
+    private string[] PlateNames => new[] { "PanelPlate", "PillPlate" };
+
+    /// <summary>
+    /// KWin blurs behind the region in _KDE_NET_WM_BLUR_BEHIND_REGION: the visible plate's rounded shape,
+    /// kept in step with its size, so the shadow margin and the corners stay clear.
+    /// </summary>
+    private void SetUpAcrylic()
+    {
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.AcrylicBackdrop))
+                ApplyAcrylic();
+            else if (e.PropertyName is nameof(MainViewModel.ShowPanel) or nameof(MainViewModel.ShowPill))
+                Dispatcher.UIThread.Post(UpdateBlurRegion, DispatcherPriority.Loaded); // after the layout pass
+        };
+
+        foreach (var name in PlateNames)
+        {
+            var plate = this.FindControl<Border>(name)!;
+            plate.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == BoundsProperty)
+                    UpdateBlurRegion();
+            };
+        }
+
+        Opened += (_, _) => ApplyAcrylic();
+        ScalingChanged += (_, _) => UpdateBlurRegion();
+    }
+
+    private void ApplyAcrylic()
+    {
+        var on = _viewModel.AcrylicBackdrop;
+        foreach (var name in PlateNames)
+            this.FindControl<Border>(name)!.Bind(Border.BackgroundProperty, this.GetResourceObservable(on ? "AcrylicTintBrush" : "PanelBrush"));
+        UpdateBlurRegion();
+        Log.Info($"Acrylic: {(on ? "on" : "off")}");
+    }
+
+    private PixelRect? _blurBounds;
+
+    private void UpdateBlurRegion()
+    {
+        if (!_platform.CanBlur || !IsVisible)
+            return;
+
+        PixelRect? bounds = null;
+        var radius = 0.0;
+        if (_viewModel.AcrylicBackdrop)
+        {
+            foreach (var name in PlateNames)
+            {
+                var plate = this.FindControl<Border>(name)!;
+                if (!plate.IsEffectivelyVisible || plate.Bounds.Width <= 0 || plate.TranslatePoint(default, this) is not { } origin)
+                    continue;
+
+                bounds = PixelRect.FromRect(new Rect(origin, plate.Bounds.Size), RenderScaling);
+                radius = plate.CornerRadius.TopLeft * RenderScaling;
+                break;
+            }
+        }
+
+        if (bounds == _blurBounds)
+            return;
+
+        _blurBounds = bounds;
+        X11.SetBlurRegion(TryGetPlatformHandle(), bounds is { } b ? X11.RoundedRegion(b, (int)Math.Round(radius)) : null);
     }
 
     // ------------------------------------------------------------------ show, hide, minimize
@@ -136,7 +244,8 @@ public partial class MainWindow : Window
             WindowState = WindowState.Normal;
 
         ShowInTaskbar = false;
-        RestorePosition();
+        var target = RestorePosition();
+        _ = PlaceWithIpcAsync(target);
         Activate();
         DispatcherTimer.RunOnce(() => _restoring = false, TimeSpan.FromMilliseconds(400));
     }
@@ -195,12 +304,12 @@ public partial class MainWindow : Window
     // ------------------------------------------------------------------ position
 
     /// <summary>Restores the saved position (physical pixels), clamped to a screen that still exists.</summary>
-    private void RestorePosition()
+    private PixelPoint? RestorePosition()
     {
         var saved = _settings.Current;
         var screens = Screens.All;
         if (screens.Count == 0)
-            return;
+            return null;
 
         var scale = Screens.Primary?.Scaling ?? 1;
         var width = (int)(NominalWidthDip * scale);
@@ -224,6 +333,7 @@ public partial class MainWindow : Window
 
         if (Position != target)
             Position = target;
+        return target;
     }
 
     public void SavePosition()

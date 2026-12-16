@@ -20,6 +20,10 @@ chmod 700 "$session_root" "$XDG_RUNTIME_DIR"
 logs="$session_root/logs"
 mkdir -p "$logs"
 unset PULSE_SERVER PULSE_COOKIE
+# Services the bus starts on demand (portals, kglobalaccel…) get the bus's environment, not ours: give them
+# this session's directories, so they stay inside it and the cleanup below finds them. A test that starts an
+# X server passes DISPLAY the same way.
+dbus-update-activation-environment XDG_RUNTIME_DIR XDG_STATE_HOME XDG_CONFIG_HOME 2>/dev/null || true
 
 cleanup() {
   # Every process started in the session, however deep (a test may restart a server): they all carry

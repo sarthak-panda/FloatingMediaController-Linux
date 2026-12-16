@@ -51,7 +51,6 @@ public class DesktopEnvironmentTests
         var caps = new PlatformCapabilities(d, hasTray: false, hasCompositor: false);
         Assert.True(caps.CanMinimize);
         Assert.True(caps.CanAutostart);
-        Assert.False(caps.CanRegisterShortcut);
     }
 }
 
@@ -169,5 +168,32 @@ public class BridgeCommandTests
         Assert.Equal("seek", seek.GetProperty("action").GetString());
         Assert.Equal(42, seek.GetProperty("tabId").GetInt64());
         Assert.Equal(12.5, seek.GetProperty("time").GetDouble());
+    }
+}
+
+public class TilingHintTests
+{
+    [Theory]
+    [InlineData("hyprland", "exec-once = ")]
+    [InlineData("sway", "exec ")]
+    [InlineData("i3", "exec --no-startup-id ")]
+    [InlineData("niri", "spawn-at-startup \"")]
+    public void TilingCompositors_GetTheirAutostartLine(string compositor, string expected)
+    {
+        using var dir = new TempDir();
+        var platform = new PlatformCapabilities(new DesktopEnvironment("wayland", "unknown", compositor, true), hasTray: true, hasCompositor: true);
+        var vm = new MainViewModel(SettingsService.Load(dir.Path), platform);
+        Assert.False(vm.CanAutostart);
+        Assert.True(vm.HasAutostartHint);
+        Assert.Contains(expected, vm.AutostartHint);
+    }
+
+    [Fact]
+    public void FullDesktops_UseTheSwitch()
+    {
+        using var dir = new TempDir();
+        var vm = new MainViewModel(SettingsService.Load(dir.Path), PlatformCapabilities.Unknown);
+        Assert.True(vm.CanAutostart);
+        Assert.False(vm.HasAutostartHint);
     }
 }

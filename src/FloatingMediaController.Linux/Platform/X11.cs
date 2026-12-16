@@ -1,3 +1,4 @@
+using Avalonia;
 using System.Runtime.InteropServices;
 using Avalonia.Platform;
 
@@ -26,9 +27,12 @@ internal static unsafe partial class X11
     [LibraryImport(Lib)] private static partial int XGetWindowProperty(IntPtr d, IntPtr w, IntPtr property, nint offset, nint length, int delete, IntPtr reqType,
         out IntPtr actualType, out int actualFormat, out nint nitems, out nint bytesAfter, out IntPtr prop);
     [LibraryImport(Lib)] private static partial int XFree(IntPtr data);
+    [LibraryImport(Lib)] private static partial IntPtr XListProperties(IntPtr d, IntPtr w, out int count);
+    [LibraryImport(Lib)] private static partial int XDeleteProperty(IntPtr d, IntPtr w, IntPtr property);
 
     private const int PropModeReplace = 0;
-    private static readonly IntPtr XA_ATOM = 4, XA_WINDOW = 33;
+    private static readonly IntPtr XA_ATOM = 4, XA_CARDINAL = 6, XA_WINDOW = 33;
+    private const string BlurRegion = "_KDE_NET_WM_BLUR_BEHIND_REGION";
 
     public static string? TrySetup(IPlatformHandle? handle, string resName, string resClass)
     {
@@ -82,5 +86,91 @@ internal static unsafe partial class X11
             return s;
         }
         finally { XCloseDisplay(d); }
+    }
+
+    /// <summary>
+    /// KWin's blur effect is running: like KWindowEffects, it is announced by the blur property being present
+    /// on the root window. (KWin without OpenGL, as in headless sessions, has no blur.)
+    /// </summary>
+    public static bool BlurAvailable()
+    {
+        var d = XOpenDisplay(IntPtr.Zero);
+        if (d == IntPtr.Zero) return false;
+        try
+        {
+            var atom = XInternAtom(d, BlurRegion, 1);
+            if (atom == IntPtr.Zero) return false;
+            var list = XListProperties(d, XRootWindow(d, XDefaultScreen(d)), out var count);
+            if (list == IntPtr.Zero) return false;
+            try
+            {
+                for (var i = 0; i < count; i++)
+                {
+                    if (((IntPtr*)list)[i] == atom)
+                        return true;
+                }
+
+                return false;
+            }
+            finally { XFree(list); }
+        }
+        finally { XCloseDisplay(d); }
+    }
+
+    /// <summary>
+    /// Asks KWin to blur what is behind these rectangles of the window (window pixels); null or empty stops it.
+    /// </summary>
+    public static void SetBlurRegion(IPlatformHandle? handle, IReadOnlyList<PixelRect>? rects)
+    {
+        if (handle == null || handle.HandleDescriptor != "XID") return;
+        var d = XOpenDisplay(IntPtr.Zero);
+        if (d == IntPtr.Zero) return;
+        try
+        {
+            var atom = XInternAtom(d, BlurRegion, 0);
+            if (rects is not { Count: > 0 })
+            {
+                XDeleteProperty(d, handle.Handle, atom);
+            }
+            else
+            {
+                // CARDINAL/32 data is passed as longs: x, y, width, height for each rectangle.
+                var data = new IntPtr[rects.Count * 4];
+                for (var i = 0; i < rects.Count; i++)
+                {
+                    data[i * 4] = rects[i].X;
+                    data[i * 4 + 1] = rects[i].Y;
+                    data[i * 4 + 2] = rects[i].Width;
+                    data[i * 4 + 3] = rects[i].Height;
+                }
+
+                fixed (IntPtr* p = data)
+                    XChangeProperty(d, handle.Handle, atom, XA_CARDINAL, 32, PropModeReplace, p, data.Length);
+            }
+
+            XFlush(d);
+        }
+        finally { XCloseDisplay(d); }
+    }
+
+    /// <summary>
+    /// A rounded rectangle as horizontal strips, one per pixel row in the corners: KWin's blur region is a list of
+    /// rectangles, so this is how the blur follows the panel's rounded corners.
+    /// </summary>
+    public static IReadOnlyList<PixelRect> RoundedRegion(PixelRect bounds, int radius)
+    {
+        radius = Math.Clamp(radius, 0, Math.Min(bounds.Width, bounds.Height) / 2);
+        var rects = new List<PixelRect>();
+        for (var row = 0; row < radius; row++)
+        {
+            var dy = radius - row - 0.5;
+            var inset = (int)Math.Round(radius - Math.Sqrt(radius * radius - dy * dy));
+            rects.Add(new PixelRect(bounds.X + inset, bounds.Y + row, bounds.Width - 2 * inset, 1));
+            rects.Add(new PixelRect(bounds.X + inset, bounds.Bottom - row - 1, bounds.Width - 2 * inset, 1));
+        }
+
+        if (bounds.Height - 2 * radius > 0)
+            rects.Add(new PixelRect(bounds.X, bounds.Y + radius, bounds.Width, bounds.Height - 2 * radius));
+        return rects.OrderBy(r => r.Y).ToList();
     }
 }

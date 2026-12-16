@@ -23,7 +23,7 @@ Left: `docs/images/hero.png` from the main repository. Right: the Linux widget, 
 | `CommandManager`, `RelayCommand` | `Infrastructure/Mvvm.cs` | `RelayCommand.InvalidateAll()` stands in for `CommandManager.InvalidateRequerySuggested` |
 | Startup registry key | `Platform/XdgAutostart.cs` | `~/.config/autostart/floating-media-controller.desktop`; Hidden=true or X-GNOME-Autostart-enabled=false written by the desktop's own startup settings is honoured |
 | Notification-area icon | Avalonia `TrayIcon` (StatusNotifierItem) | Only where a tray host runs |
-| Global shortcut | `--toggle`, shown in Settings with per-desktop instructions | Registering it is Phase 4 |
+| Global shortcut | `--toggle`, shown in Settings with per-desktop instructions | Phase 4 registers it (GlobalShortcuts portal, X11 key grab): see [Phase 4 notes](phase4-notes.md) |
 
 Bridge commands are built with `Utf8JsonWriter` (`MainViewModel.Command`) in place of anonymous objects, so NativeAOT needs no reflection; the JSON is the same.
 
@@ -47,7 +47,7 @@ Bridge commands are built with `Utf8JsonWriter` (`MainViewModel.Command`) in pla
 | `HasCompositor` | X11 `_NET_WM_CM_S0` has an owner | Without one, the panel and menus are drawn opaque, with square corners |
 | `CanMinimize` | Not on tiling compositors (Hyprland, Sway, niri, i3) | The minimize button and menu item; `--toggle` makes the widget glow there instead |
 | `CanAutostart` | Not on tiling compositors (their own config starts apps) | "Start on login" |
-| `CanBlur`, `CanRegisterShortcut` | Always false for now | Phase 4: KWin blur; shortcuts through the GlobalShortcuts portal or XGrabKey |
+| `CanBlur` | Phase 4: KWin's blur effect is running (`_KDE_NET_WM_BLUR_BEHIND_REGION` on the root window) | "Acrylic glass background". Shortcuts became a backend of their own in Phase 4 ([notes](phase4-notes.md)) |
 
 The detected desktop is logged at start-up (`Desktop: session=wayland desktop=KDE; tray=True; compositor=True`).
 
@@ -81,6 +81,8 @@ tests/integration/session.sh tests/ui/demo.sh /tmp/fmc-shots
 Add theme names after the folder to take only those; `FMC_DEMO_KEEP=1` leaves the last widget running.
 
 ## Left for Phase 4
+
+Done in Phase 4 except where noted in the [Phase 4 notes](phase4-notes.md).
 
 - Registering the global shortcut (GlobalShortcuts portal on KDE and GNOME 48+, XGrabKey on X11), so Settings can show a shortcut box as on Windows.
 - Blur behind the widget on KWin (`CanBlur`), and the "Acrylic glass background" option with it.

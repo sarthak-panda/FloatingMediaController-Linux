@@ -1,0 +1,11 @@
+// Floating Media Controller, niri 25.01+ (floating windows), with xwayland-satellite (which passes the X11
+// class on as the app id).
+window-rule {
+    match app-id="^FloatingMediaController$"
+    open-floating true
+    open-focused false
+}
+spawn-at-startup "floating-media-controller"
+binds {
+    Ctrl+Alt+M { spawn "floating-media-controller" "--toggle"; }
+}

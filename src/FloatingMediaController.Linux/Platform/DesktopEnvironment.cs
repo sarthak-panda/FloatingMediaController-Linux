@@ -37,8 +37,9 @@ internal sealed record DesktopEnvironment(string SessionType, string Desktop, st
 /// </summary>
 public sealed class PlatformCapabilities
 {
-    internal PlatformCapabilities(DesktopEnvironment desktop, bool hasTray, bool hasCompositor)
+    internal PlatformCapabilities(DesktopEnvironment desktop, bool hasTray, bool hasCompositor, bool canBlur = false)
     {
+        CanBlur = canBlur && hasCompositor;
         Desktop = desktop;
         HasTray = hasTray;
         HasCompositor = hasCompositor;
@@ -58,11 +59,9 @@ public sealed class PlatformCapabilities
     /// <summary>XDG autostart is honoured by full desktops; tiling compositors start apps from their own config.</summary>
     public bool CanAutostart => !Desktop.IsTiling;
 
-    /// <summary>Real blur behind the widget. Phase 4 (KWin blur); hidden until then.</summary>
-    public bool CanBlur => false;
+    /// <summary>Real blur behind the widget: KWin's blur effect is running ("Acrylic glass background").</summary>
+    public bool CanBlur { get; }
 
-    /// <summary>Apps may register a global shortcut themselves. Phase 4 (portal, XGrabKey); until then the command is shown.</summary>
-    public bool CanRegisterShortcut => false;
 
     public static PlatformCapabilities Unknown { get; } = new(new DesktopEnvironment("unknown", "unknown", null, false), true, true);
 
@@ -70,18 +69,19 @@ public sealed class PlatformCapabilities
     {
         var desktop = DesktopEnvironment.Detect();
         var tray = await HasStatusNotifierWatcherAsync().ConfigureAwait(false);
-        bool compositor;
+        bool compositor, blur = false;
         try
         {
             compositor = X11.HasCompositor() ?? true; // no X server reachable: assume one
+            blur = compositor && X11.BlurAvailable();
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
             compositor = true;
         }
 
-        var caps = new PlatformCapabilities(desktop, tray, compositor);
-        Log.Info($"Desktop: {desktop}; tray={tray}; compositor={compositor}");
+        var caps = new PlatformCapabilities(desktop, tray, compositor, blur);
+        Log.Info($"Desktop: {desktop}; tray={tray}; compositor={compositor}; blur={blur}");
         return caps;
     }
 

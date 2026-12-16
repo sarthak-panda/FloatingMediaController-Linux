@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using FloatingMediaController.Infrastructure;
@@ -25,7 +26,15 @@ public partial class App : Application
     private TrayIcon? _tray;
     private bool _exiting;
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+
+        // The windows and menus are see-through: sub-pixel (LCD) text drawn on them shows colour fringes over
+        // light backgrounds and blur, so text is grey-scale anti-aliased. Popups are top levels of their own.
+        Control.LoadedEvent.AddClassHandler<TopLevel>((topLevel, _) =>
+            TextOptions.SetTextRenderingMode(topLevel, TextRenderingMode.Antialias));
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -79,6 +88,22 @@ public partial class App : Application
                 Log.Info("Started by --toggle: shown");
 
             await _viewModel.InitializeAsync();
+
+            var shortcut = await CreateShortcutAsync(platform);
+            if (shortcut is not null)
+            {
+                shortcut.Pressed += () => Dispatcher.UIThread.Post(() =>
+                {
+                    if (_viewModel?.IsRecordingHotkey == false)
+                    {
+                        Log.Info("Shortcut pressed");
+                        OnHotkey();
+                    }
+                });
+            }
+
+            await _viewModel.AttachShortcutAsync(shortcut);
+            Log.Info($"Global shortcut: {shortcut?.Name ?? "none (the --toggle command is shown in Settings)"}; {_viewModel.HotkeyStatus}");
         }
         catch (Exception ex)
         {
@@ -86,6 +111,23 @@ public partial class App : Application
             Console.Error.WriteLine($"Floating Media Controller could not start: {ex.Message}\nDetails: {Path.Combine(Log.Directory, "app.log")}");
             _desktop?.Shutdown(1);
         }
+    }
+
+    /// <summary>
+    /// The shortcut chain (plan §6.3): the GlobalShortcuts portal where the desktop offers it, else a key grab on
+    /// X11 sessions, else none (Settings shows the --toggle command to bind). FMC_SHORTCUT=portal, x11 or none
+    /// picks one, for tests and for a desktop whose portal misbehaves.
+    /// </summary>
+    private static async Task<IGlobalShortcut?> CreateShortcutAsync(PlatformCapabilities platform)
+    {
+        var forced = Environment.GetEnvironmentVariable("FMC_SHORTCUT")?.ToLowerInvariant();
+        if (forced == "none")
+            return null;
+        if (forced != "x11" && await PortalShortcut.TryCreateAsync() is { } portal)
+            return portal;
+        if (forced == "x11" || platform.Desktop.SessionType == "x11")
+            return XcbHotkey.TryCreate();
+        return null;
     }
 
     /// <summary>A command from another launch of the app (a desktop shortcut running --toggle, the launcher…).</summary>

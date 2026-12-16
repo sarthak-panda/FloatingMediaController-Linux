@@ -24,6 +24,8 @@ jobs:
           dotnet-version: 10.0.x
       - name: Vendored files match the pinned upstream commit
         run: python3 scripts/sync-upstream.py --check
+      - name: X server and xdotool, for the X11 key-grab tests
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends xvfb xdotool
       - name: Build
         run: dotnet build FloatingMediaController.Linux.sln -c Release
       - name: Tests (including the upstream bridge stress tests)
@@ -119,3 +121,36 @@ jobs:
         with:
           name: widget-screenshots
           path: ${{ runner.temp }}/screenshots
+
+  desktops:
+    name: Desktop integration (GNOME, KDE, Sway, X11; shortcuts)
+    # The real widget on headless desktops (tests/ui/compositors.sh): stays on top, comes back where it was, tray,
+    # Sway IPC placement, KWin blur. Then the two global-shortcut backends (tests/ui/shortcuts.sh): the X11 key grab
+    # and the GlobalShortcuts portal with KDE's backend. See docs/phase4-notes.md.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install the desktops, portal and tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends dbus-daemon dbus-x11 pulseaudio-utils pipewire pipewire-pulse wireplumber \
+            xvfb x11-utils x11-xserver-utils xwayland openbox picom xdotool xterm imagemagick libglib2.0-bin python3-gi \
+            mutter sway grim kwin-x11 xdg-desktop-portal xdg-desktop-portal-kde
+      - name: Desktops
+        timeout-minutes: 10
+        env:
+          FMC_AUDIO: pipewire
+        run: tests/integration/session.sh tests/ui/compositors.sh "$RUNNER_TEMP/desktops" x11 mutter kwinx11 sway
+      - name: Global shortcuts
+        timeout-minutes: 5
+        env:
+          FMC_AUDIO: pipewire
+        run: tests/integration/session.sh tests/ui/shortcuts.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktops
+          path: ${{ runner.temp }}/desktops

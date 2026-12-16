@@ -201,6 +201,21 @@ public sealed class MainViewModel : ObservableObject, ISessionController, IDispo
 
     public bool CanAutostart => _platform.CanAutostart;
 
+    /// <summary>
+    /// On tiling compositors, which start apps from their own config rather than ~/.config/autostart: the line
+    /// to add. Null elsewhere.
+    /// </summary>
+    public string? AutostartHint => _platform.Desktop.Compositor switch
+    {
+        "hyprland" => $"To start it on login, add to hyprland.conf:  exec-once = {XdgAutostart.Quote(XdgAutostart.Executable())}",
+        "sway" => $"To start it on login, add to your Sway config:  exec {XdgAutostart.Quote(XdgAutostart.Executable())}",
+        "i3" => $"To start it on login, add to your i3 config:  exec --no-startup-id {XdgAutostart.Quote(XdgAutostart.Executable())}",
+        "niri" => $"To start it on login, add to config.kdl:  spawn-at-startup \"{XdgAutostart.Executable().Replace("\"", "\\\"")}\"",
+        _ => null,
+    };
+
+    public bool HasAutostartHint => AutostartHint is not null;
+
     // ------------------------------------------------------------------ appearance and behaviour settings
 
     public IReadOnlyList<ThemeDefinition> Themes => ThemeService.All;
@@ -238,6 +253,24 @@ public sealed class MainViewModel : ObservableObject, ISessionController, IDispo
     }
 
     public string OpacityText => $"{Math.Round(WidgetOpacity * 100)}%";
+
+    /// <summary>KWin is blurring behind windows that ask (Settings shows "Acrylic glass background" only then).</summary>
+    public bool AcrylicSupported => _platform.CanBlur;
+
+    /// <summary>Glass: KWin blurs what is behind the panel, under a lighter tint. As on Windows, off by default.</summary>
+    public bool AcrylicBackdrop
+    {
+        get => _platform.CanBlur && _settings.Current.AcrylicBackdrop;
+        set
+        {
+            if (!_platform.CanBlur || _settings.Current.AcrylicBackdrop == value)
+                return;
+
+            _settings.Current.AcrylicBackdrop = value;
+            _settings.Save();
+            OnPropertyChanged();
+        }
+    }
 
     public bool ShowThumbnails
     {
@@ -293,6 +326,156 @@ public sealed class MainViewModel : ObservableObject, ISessionController, IDispo
     public string CloseToolTip => CloseToTray ? "Close (keeps running in the tray)" : "Close (exit)";
 
     // ------------------------------------------------------------------ global shortcut
+
+    private IGlobalShortcut? _shortcut;
+    private string _hotkeyStatus = string.Empty;
+    private bool _hotkeyFailed;
+    private bool _recording;
+
+    /// <summary>
+    /// Connects the shortcut backend (the GlobalShortcuts portal or an X11 key grab; null when the desktop offers
+    /// neither) and binds the saved shortcut.
+    /// </summary>
+    public async Task AttachShortcutAsync(IGlobalShortcut? shortcut)
+    {
+        _shortcut = shortcut;
+        OnPropertyChanged(nameof(HasShortcut));
+        OnPropertyChanged(nameof(CanConfigureShortcut));
+        if (shortcut is null)
+            return;
+
+        shortcut.Changed += () => Dispatcher.UIThread.Post(() =>
+        {
+            OnPropertyChanged(nameof(HotkeyText));
+            ReportActive(Hotkey.Parse(_settings.Current.Hotkey));
+        });
+
+        var saved = Hotkey.Parse(_settings.Current.Hotkey);
+        if (saved is null && !string.IsNullOrWhiteSpace(_settings.Current.Hotkey))
+        {
+            ReportHotkey($"\"{_settings.Current.Hotkey}\" in settings.json is not a valid shortcut.", failed: true);
+            return;
+        }
+
+        var error = await shortcut.SetAsync(saved);
+        if (error is not null)
+            ReportHotkey(error, failed: true);
+        else
+            ReportActive(saved);
+        OnPropertyChanged(nameof(HotkeyText));
+    }
+
+    /// <summary>The desktop lets the app have a global shortcut: Settings shows it as on Windows.</summary>
+    public bool HasShortcut => _shortcut is not null;
+
+    /// <summary>The desktop has its own page for app shortcuts (portal version 2).</summary>
+    public bool CanConfigureShortcut => _shortcut is PortalShortcut { CanConfigure: true };
+
+    /// <summary>The shortcut as the desktop reports it (it may have changed it), else as saved.</summary>
+    public string HotkeyText =>
+        _shortcut?.ActiveTrigger is { } trigger ? trigger :
+        string.IsNullOrWhiteSpace(_settings.Current.Hotkey) ? "None" : _settings.Current.Hotkey;
+
+    public string HotkeyStatus
+    {
+        get => _hotkeyStatus;
+        private set => SetProperty(ref _hotkeyStatus, value);
+    }
+
+    public bool HotkeyFailed
+    {
+        get => _hotkeyFailed;
+        private set => SetProperty(ref _hotkeyFailed, value);
+    }
+
+    /// <summary>
+    /// Tries a new shortcut (null clears it). On success it is saved; on failure (invalid, or taken by another
+    /// app) the previous one stays active and the reason is shown.
+    /// </summary>
+    public async Task<bool> TrySetHotkeyAsync(Hotkey? hotkey)
+    {
+        if (_shortcut is null)
+            return false;
+
+        var previous = Hotkey.Parse(_settings.Current.Hotkey);
+        var invalid = hotkey?.Validate();
+        var error = invalid ?? await _shortcut.SetAsync(hotkey);
+        if (error is not null)
+        {
+            // Put the previous one back: it was released for recording (X11), or the attempt replaced it.
+            if (invalid is null || _shortcut.ChoosesKeyItself)
+                await _shortcut.SetAsync(previous);
+            ReportHotkey(error + (previous is null ? string.Empty : $" Kept {previous}."), failed: true);
+            OnPropertyChanged(nameof(HotkeyText));
+            return false;
+        }
+
+        _settings.Current.Hotkey = hotkey?.ToString() ?? string.Empty;
+        _settings.Save();
+        OnPropertyChanged(nameof(HotkeyText));
+        ReportActive(hotkey);
+        return true;
+    }
+
+    /// <summary>Releases an X11 grab while a new shortcut is recorded (or pressing it would fire it).</summary>
+    public async Task BeginHotkeyCaptureAsync()
+    {
+        _recording = true;
+        if (_shortcut is { ChoosesKeyItself: true })
+            await _shortcut.SetAsync(null);
+        ReportHotkey("Recording… hold Ctrl, Alt or Super and press a key.", failed: false);
+    }
+
+    /// <summary>Ends recording: tries <paramref name="chosen"/>, or restores the previous shortcut.</summary>
+    public async Task EndHotkeyCaptureAsync(Hotkey? chosen)
+    {
+        _recording = false;
+        if (_shortcut is null)
+            return;
+
+        if (chosen is { } wanted)
+        {
+            await TrySetHotkeyAsync(wanted);
+            return;
+        }
+
+        var previous = Hotkey.Parse(_settings.Current.Hotkey);
+        var error = _shortcut.ChoosesKeyItself ? await _shortcut.SetAsync(previous) : null;
+        if (error is not null)
+            ReportHotkey(error, failed: true);
+        else
+            ReportActive(previous);
+    }
+
+    /// <summary>True while Settings records a new shortcut: the old one must not act.</summary>
+    public bool IsRecordingHotkey => _recording;
+
+    public Task ConfigureShortcutAsync() => _shortcut?.ConfigureAsync() ?? Task.CompletedTask;
+
+    private void ReportActive(Hotkey? wanted)
+    {
+        if (wanted is null)
+        {
+            ReportHotkey("No shortcut set.", failed: false);
+            return;
+        }
+
+        var actual = _shortcut?.ActiveTrigger;
+        ReportHotkey(actual is null || Same(actual, wanted.Value)
+            ? $"Active everywhere: {wanted}"
+            : $"Active everywhere: {actual} (your desktop's choice; change it in its shortcut settings).", failed: false);
+    }
+
+    /// <summary>Whether the desktop's description of the trigger names the same keys ("Ctrl+Alt+M" either way).</summary>
+    private static bool Same(string description, Hotkey hotkey) =>
+        Hotkey.Parse(description.Replace("Meta", "Super", StringComparison.OrdinalIgnoreCase)) is { } parsed && parsed == hotkey;
+
+    public void ReportHotkey(string status, bool failed)
+    {
+        HotkeyStatus = status;
+        HotkeyFailed = failed;
+    }
+
 
     /// <summary>The command a desktop shortcut runs to show, hide or find the widget (what the hotkey does on Windows).</summary>
     public string ToggleCommand => XdgAutostart.Quote(XdgAutostart.Executable()) + " --toggle";
@@ -1280,6 +1463,7 @@ public sealed class MainViewModel : ObservableObject, ISessionController, IDispo
         _positionTimer.Stop();
         _activityTimer.Stop();
         _rebuildTimer?.Stop();
+        _shortcut?.Dispose();
         _media.Dispose();
         _bridge.Dispose();
         _audio.Dispose();

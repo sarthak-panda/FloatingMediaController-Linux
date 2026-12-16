@@ -4,3 +4,7 @@ obj/
 .vs/
 .idea/
 publish/
+
+# Crash dumps from compositor test runs
+core
+core.[0-9]*
