@@ -160,8 +160,22 @@ run_kwinx11() {
   Xvfb :64 -screen 0 1600x900x24 -nolisten tcp +extension GLX >/dev/null 2>&1 & local xvfb=$!
   export DISPLAY=:64
   for _ in $(seq 1 50); do xdpyinfo >/dev/null 2>&1 && break; sleep 0.1; done
-  XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true kwin_x11 --replace >"$out/kwinx11-compositor.log" 2>&1 & local wm=$!
-  for _ in $(seq 1 100); do xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q window && break; sleep 0.1; done
+  # kglobalaccel and the other helpers KWin starts over D-Bus need the display, or they abort.
+  dbus-update-activation-environment DISPLAY=:64 QT_QPA_PLATFORM=xcb XDG_CURRENT_DESKTOP=KDE >/dev/null 2>&1
+  XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true QT_QPA_PLATFORM=xcb kwin_x11 --replace >"$out/kwinx11-compositor.log" 2>&1 & local wm=$!
+  local managed=
+  for _ in $(seq 1 200); do
+    local check; check=$(xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -o '0x[0-9a-f]*')
+    if [ -n "$check" ] && xprop -id "$check" _NET_WM_NAME 2>/dev/null | grep -qi kwin; then managed=1; break; fi
+    kill -0 $wm 2>/dev/null || break
+    sleep 0.1
+  done
+  if [ -z "$managed" ]; then
+    echo "  SKIP kwin_x11 did not become the window manager; its log ends:"
+    tail -n 30 "$out/kwinx11-compositor.log" | sed 's/^/    /'
+    kill $wm $xvfb 2>/dev/null; wait $wm $xvfb 2>/dev/null
+    return
+  fi
   # Plasma loads the blur effect by default; a bare kwin_x11 does not. With it, the app offers acrylic glass.
   for _ in $(seq 1 50); do
     gdbus call --session -d org.kde.KWin -o /Effects -m org.kde.kwin.Effects.loadEffect blur >/dev/null 2>&1

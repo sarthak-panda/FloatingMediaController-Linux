@@ -138,7 +138,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends dbus-daemon dbus-x11 pulseaudio-utils pipewire pipewire-pulse wireplumber \
             xvfb x11-utils x11-xserver-utils xwayland openbox picom xdotool xterm imagemagick libglib2.0-bin python3-gi \
-            mutter sway grim kwin-x11 xdg-desktop-portal xdg-desktop-portal-kde
+            mutter sway grim kwin-x11 libgl1-mesa-dri xdg-desktop-portal xdg-desktop-portal-kde
       - name: Desktops
         timeout-minutes: 10
         env:

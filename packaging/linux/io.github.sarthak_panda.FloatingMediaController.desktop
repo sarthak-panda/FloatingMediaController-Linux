@@ -10,7 +10,6 @@ Categories=AudioVideo;Audio;Player;
 Keywords=media;music;video;volume;mixer;youtube;spotify;mpris;
 StartupNotify=false
 StartupWMClass=FloatingMediaController
-SingleMainWindow=true
 Actions=toggle;quit;
 
 [Desktop Action toggle]
