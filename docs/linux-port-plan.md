@@ -219,7 +219,7 @@ HiDPI: ✓ 1×, 1.5×, 2× through `Xft.dpi`. Mixed-DPI multi-monitor ◻.
 | 3 | **Avalonia UI** ✅ *done* | Port the ViewModels; styles + the 7 themes, main window, pill, settings; subset icon font; capability-driven options. See [phase3-notes.md](phase3-notes.md) | — | ✅ |
 | 4 | **Desktop integration** ✅ *done* | `WindowPlacement` (EWMH + Sway/Hyprland/niri IPC), shortcut chain, tray detection, autostart, no-compositor fallback, HiDPI; the remaining checks from the findings page on real machines. See [phase4-notes.md](phase4-notes.md) | Every row of §6.2 marked ✓ — done headlessly; the ◻ cells go to the beta testers (Phase 6) | ✅ |
 | 5 | **Packaging and CI** ✅ *done* | NativeAOT release assets (§8), docs. See [phase5-notes.md](phase5-notes.md) | A `v*` tag produces AppImage, tar.gz, deb, rpm and AUR | ✅ |
-| 6 | **Public beta** 🟡 *in progress* | "Linux (beta)" release (0.x tags are GitHub pre-releases); issue templates and [beta.md](beta.md) with known limitations; the main repository's README gets one line linking here (a small PR, whenever wanted) | Two weeks with no blocking issues on Ubuntu, Fedora, Arch + KDE and Arch + Hyprland | 2+ wks |
+| 6 | **Public beta** 🟡 *in progress* | "Linux (beta)" release: [v0.6.0](https://github.com/sarthak-panda/FloatingMediaController-Linux/releases/tag/v0.6.0), published 2026-12-16 (0.x versions are GitHub pre-releases); issue templates and [beta.md](beta.md) with known limitations; the main repository's README gets one line linking here (a small PR, whenever wanted) | Two weeks with no blocking issues on Ubuntu, Fedora, Arch + KDE and Arch + Hyprland | 2+ wks |
 | 7 | Optional | Flatpak/Flathub, native Wayland layer-shell mode, PipeWire backend | — | — |
 
 **From now to a public beta: about 11–13 weeks.**
