@@ -2,7 +2,7 @@
 
 The Linux version of [Floating Media Controller](https://github.com/sarthak-panda/FloatingMediaController): one small always-on-top window to pause, skip and set the volume of each browser tab and app on its own.
 
-> **Status: early development (Phases 0–5 done).** Packages are built for each release tag (none has been tagged yet); the public beta (Phase 6) is next. The Windows app lives in the [main repository](https://github.com/sarthak-panda/FloatingMediaController).
+> **Status: public beta (Phase 6), from version 0.6.0.** Please try it and report what works and what doesn't: [how to help, and known limitations](docs/beta.md). The Windows app lives in the [main repository](https://github.com/sarthak-panda/FloatingMediaController).
 
 ## Install
 

@@ -25,7 +25,7 @@ jobs:
       - name: Vendored files match the pinned upstream commit
         run: python3 scripts/sync-upstream.py --check
       - name: X server and xdotool, for the X11 key-grab tests
-        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends xvfb xdotool
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* && sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends xvfb xdotool
       - name: Build
         run: dotnet build FloatingMediaController.Linux.sln -c Release
       - name: Tests (including the upstream bridge stress tests)
@@ -51,7 +51,7 @@ jobs:
           dotnet-version: 10.0.x
       - name: Install the sound server
         run: |
-          sudo apt-get update -q
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* && sudo apt-get update -q
           if [ "${{ matrix.audio }}" = pipewire ]; then
             sudo apt-get install -y -q --no-install-recommends dbus-daemon pulseaudio-utils pipewire pipewire-pulse wireplumber
           else
@@ -108,7 +108,7 @@ jobs:
           dotnet-version: 10.0.x
       - name: Install the X server, window manager, compositor and sound server
         run: |
-          sudo apt-get update -q
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* && sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends dbus-daemon pulseaudio-utils pipewire pipewire-pulse wireplumber \
             xvfb x11-utils openbox picom hsetroot xdotool imagemagick
       - name: Screenshots
@@ -135,7 +135,7 @@ jobs:
           dotnet-version: 10.0.x
       - name: Install the desktops, portal and tools
         run: |
-          sudo apt-get update -q
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* && sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends dbus-daemon dbus-x11 pulseaudio-utils pipewire pipewire-pulse wireplumber \
             xvfb x11-utils x11-xserver-utils xwayland openbox picom xdotool xterm imagemagick libglib2.0-bin python3-gi \
             mutter sway grim kwin-x11 libgl1-mesa-dri xdg-desktop-portal xdg-desktop-portal-kde
@@ -167,7 +167,7 @@ jobs:
           dotnet-version: 10.0.x
       - name: NativeAOT toolchain and package checkers
         run: |
-          sudo apt-get update -q
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* && sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends clang zlib1g-dev desktop-file-utils appstream
       - name: Metadata
         run: |

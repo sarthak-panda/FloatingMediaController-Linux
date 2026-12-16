@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Linux release assets: a NativeAOT binary, staged in the installed layout, then packed.
 #
-#   packaging/linux/build.sh [--version 0.5.0] [--arch x64|arm64] [--out dist] [--formats "tar appimage deb rpm"]
+#   packaging/linux/build.sh [--version 0.6.0] [--arch x64|arm64] [--out dist] [--formats "tar appimage deb rpm"]
 #                            [--publish-dir DIR]
 #
 # Assets (in --out):

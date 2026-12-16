@@ -35,6 +35,11 @@
     <binary>floating-media-controller</binary>
   </provides>
   <releases>
+    <release version="0.6.0" date="2026-12-16" type="development">
+      <description>
+        <p>Public beta: the first release for testers.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-16">
       <description>
         <p>First Linux packages: AppImage, deb, rpm, tarball and AUR.</p>

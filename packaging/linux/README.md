@@ -20,7 +20,7 @@ eval "$(packaging/linux/tools.sh)"
 ```
 
 ```bash
-packaging/linux/build.sh --version 0.5.0 --arch x64
+packaging/linux/build.sh --version 0.6.0 --arch x64
 ```
 
 `tools.sh` fetches pinned nfpm and appimagetool into `.tools/`; `build.sh` needs `dotnet` 10, `clang` and the zlib
@@ -39,7 +39,7 @@ output). The binary needs the glibc of the system it was built on: release build
 
 1. Set `<Version>` in `src/FloatingMediaController.Linux/FloatingMediaController.Linux.csproj` and add a `<release>`
    to the metainfo file.
-2. Tag and push: `git tag v0.5.0 && git push origin v0.5.0`.
+2. Tag and push: `git tag v0.6.0 && git push origin v0.6.0`.
 3. [`.github/workflows/release.yml`](../../.github/workflows/release.yml) builds x64 and arm64, installs the x64
    packages on eight distros ([`tests/packaging/distros.sh`](../../tests/packaging/distros.sh)), publishes the
    GitHub release with `SHA256SUMS`, and pushes the AUR package when the `AUR_SSH_KEY` secret is set (otherwise

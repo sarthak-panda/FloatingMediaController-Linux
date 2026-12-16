@@ -1,0 +1,34 @@
+name: Works for me (beta report)
+description: Tell us the widget works on your setup, so the support matrix can be filled in.
+labels: [beta, works-for-me]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 0.6.0
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution, desktop and session
+      placeholder: Arch, Hyprland 0.45, Wayland
+    validations:
+      required: true
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: What you checked
+      options:
+        - label: Media from the browser extension shows and the buttons work
+        - label: Media from desktop players (MPRIS) shows and the buttons work
+        - label: The widget stays on top and comes back where you left it
+        - label: The global shortcut (or a key bound to `--toggle`) works
+        - label: The tray icon works (if your desktop has a tray)
+        - label: Start at login works
+        - label: Acrylic glass (KDE only)
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else

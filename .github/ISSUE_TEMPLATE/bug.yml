@@ -1,0 +1,61 @@
+name: Bug report (Linux)
+description: Something doesn't work on your distribution or desktop.
+labels: [bug, beta]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing the Linux beta. Problems with the browser extension itself belong in the
+        [main repository](https://github.com/sarthak-panda/FloatingMediaController/issues).
+        Before filing, check the [known limitations](https://github.com/sarthak-panda/FloatingMediaController-Linux/blob/main/docs/beta.md#known-limitations).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `floating-media-controller --version`
+      placeholder: 0.6.0
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: How you installed it
+      options: [AppImage, .deb, .rpm, AUR, tarball (install.sh), built from source]
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution and version
+      placeholder: Fedora 41, Ubuntu 24.04, Arch (rolling)…
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Desktop and session
+      description: Desktop or compositor, and X11 or Wayland (`echo $XDG_CURRENT_DESKTOP $XDG_SESSION_TYPE`)
+      placeholder: KDE Plasma 6.2, Wayland
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        The start of `~/.local/state/FloatingMediaController/app.log`, including the `Desktop:` line,
+        and anything around the problem. Remove anything you'd rather not share (titles of what you play).
+      render: text
+  - type: dropdown
+    id: blocking
+    attributes:
+      label: Does this stop you from using the widget?
+      options: ["No, it's a rough edge", "Yes, it's unusable for me"]
+    validations:
+      required: true
